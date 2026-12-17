@@ -1,0 +1,6 @@
+{
+ "FileVersion": 3, "Version": 1, "VersionName": "0.1",
+ "FriendlyName": "Stacksave", "Category": "Source Control",
+ "Description": "Stacksave Tools menu for saved project assets",
+ "Modules": [{"Name":"Stacksave","Type":"Editor","LoadingPhase":"PostEngineInit"}]
+}

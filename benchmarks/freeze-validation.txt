@@ -1,0 +1,246 @@
+Stacksave · 2026-12-16 · Selected console output from the freeze runs
+The test commands and scope are recorded in STUDIO_REPORT.md. Temporary paths and credentials are omitted.
+
+Debug workspace suite
+---------------------
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.68s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.57s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.28s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.49s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+Release tests and five-voter gate
+---------------------------------
+test forced_cuts_out_of_phase ... ok
+test reference_vectors ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test review_stack::ranges ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test direct::tests::separate_servers_can_deliver_four_packs_concurrently ... ok
+test direct::tests::idle_range_retries_and_cancels_the_stalled_request ... ok
+test direct::tests::progressing_body_skips_spare_and_corrupt_body_retries ... ok
+test direct::tests::corrupt_spare_cannot_cancel_a_valid_primary ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test canonical ... ok
+test paths ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test godot::independent_properties ... ok
+test tree::patch_preserves_unrelated_subtrees ... ok
+test objects::independent_objects ... ok
+test stream::boundaries ... ok
+test tree::mixed_tree_round_trip_and_direct_file_patch ... ok
+test pages::storage_reuses_pages_and_wire_is_self_contained ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+test metadata_crc ... ok
+test independent_binary_vectors ... ok
+test range_repacking ... ok
+test corruption_and_offsets ... ok
+test zstd_limits ... ok
+test mixed_roundtrip ... ok
+test edited_asset_reuses_chunks_and_reconstructs ... ok
+test recovery ... ok
+test mutate_xorb ... ok
+test fuzz_compressed ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test tests::resync ... ok
+test tests::approval_across_rebase_and_revocation ... ok
+test tests::only_unrelated_rebases_preserve_approval ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test cluster::replace::tests::only_one_vacancy_and_no_reused_ids ... ok
+test storage::tests::grants_are_read_only_scoped_and_expiring ... ok
+test tests::grouped_review_events_are_invisible_until_applied ... ok
+test tests::self_grant_and_obsolete_landing_rejected ... ok
+test tests::land_twice_in_batch_and_retry ... ok
+test storage::tests::retirement_preserves_copy_count_and_fences_old_uploads ... ok
+test tests::rollback_latch_requires_authentic_receipt ... ok
+test tests::in_batch_overlay_and_fencing ... ok
+test tests::divergent_prefix_after_server_advance ... ok
+test tests::lease_then_compact_and_reupload ... ok
+test maintenance::tests::publication_during_backup ... ok
+test storage::tests::slow_preferred_disk_does_not_hold_up_two_durable_copies ... ok
+test storage::tests::repair_yields_to_checkouts_without_starvation ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+test tests::ancestry ... ok
+test interleaving::reuse_after_mark_before_retirement ... ok
+test tests::path_safety ... ok
+test tests::crash_and_gc ... ok
+test tests::binary_conflicts_are_pointers ... ok
+test tests::rebuild_after_unmarked_exit ... ok
+test tests::manifest ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.00s
+test crash::subprocess ... ok
+test crash::repeated_index_publication ... ok
+test crash::delta_restart ... ok
+test crash::journal_pack_restart ... ok
+test crash::restart_matrix ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
+test recovery::interrupted_child ... ok
+test low_space_refuses_before_writing ... ok
+test recovery::interrupted_switch ... ok
+test recovery::checkout_crash_matrix ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+local stack, workspace, checkout protection and recovery passed
+Changelists, hunks, shelves and GC verified
+Ignore rules, branch, tag, pick/revert, redo and restore backup passed
+Sidecars, scene closure, checkpoint recovery and deep scan passed
+tip journal, deletion, undo, redo and checkpoint verified
+persistent editor record receipts verified by independent processes
+selected record preserved unrelated edits and rejected unsafe or empty selections
+Sparse exclusion warning and explicit tracking verified
+Preview rejected changed selection, file, staged work and stale stack
+clone hashes verified
+sparse frame reconstruction verified
+Concurrent metadata lock verified during stalled storage upload
+Live Godot stack review, selective approval and previous review diff verified
+steady 144 acknowledged in 2.322s, 62.0 writes/s, p50 206.6 ms, p95 238.2 ms, max 256.4 ms
+election 144 acknowledged in 3.550s, 40.6 writes/s, p50 143.9 ms, p95 1988.1 ms, max 2078.0 ms
+Direct sparse storage checkout verified
+Verified exactly once on all voters: 288 comments
+Verified offline pack repair
+Automatic repair after election verified, healthy source unchanged
+Online expansion verified, packs on fourth server 0
+Storage drain survived leader loss and verified two remaining copies of 3 packs
+Missing durable inventory rejected
+Missing durable membership rejected
+quorum, failover, binary replicas, minority refusal, restart and journal equality verified
+100 layers approved together, land and pull verified in 4.98s total
+Git/LFS round trip and independent layer reorder passed
+RECORD LAYER VERIFIED
+DOCK VERIFIED
+
+Corrected three-voter run with pooled terrain
+---------------------------------------------
+Concurrent metadata lock verified during stalled storage upload
+Refused single copy and accepted matching durable replicas 35
+acknowledged through leader failure 2.30s
+Serving with 1 of 3 voters unavailable
+Direct sparse storage checkout verified
+New voter caught up in 3.37s
+Verified offline pack repair
+Automatic repair after election verified, healthy source unchanged
+Online expansion verified, packs on fourth server 19
+Fresh binary submitted through fourth server and recovered from it alone
+Missing pack reference blocked retirement
+One active server plus a draining server could not acknowledge an upload
+Storage drain survived leader loss and verified two remaining copies of 36 packs
+Missing durable inventory rejected
+Missing durable membership rejected
+Verified 268435610 terrain bytes through pull and all replicas
+quorum, failover, binary replicas, minority refusal, restart and journal equality verified
+
+Editor retry, populated stack, watcher, checkout and three-voter reads
+----------------------------------------------------------------------
+SIMULATED STARTUP SCAN FAILURE
+RECORD LAYER VERIFIED
+DOCK VERIFIED
+100 local layers 2.34s
+100 journaled script edits consolidated into one pack for submission
+Review 100 patches 0.123s
+Verified private edits stayed local across 5000 tracked resources
+100 layers approved together, land and pull verified in 3.79s total
+1000 files, median ms 30.936332999999983 max 36.76116700000009
+edit and delete visible
+{"files": 1200, "restore_s": 0.371, "remove_s": 0.601}
+1 endpoint(s), 120 verified stack reads, 176.7 reads/s
+3 endpoint(s), 120 verified stack reads, 506.6 reads/s
+3 endpoint(s), 120 verified stack reads, 509.6 reads/s
+1 endpoint(s), 120 verified stack reads, 176.9 reads/s
+Live Godot stack review, selective approval and previous review diff verified
+quorum, failover, binary replicas, minority refusal, restart and journal equality verified
+
+Generated Godot project
+-----------------------
+TIFF bytes 268435610 base pack bytes 260992205 added pack bytes 15358984
+10 workspaces in 2.18 s
+Beacon Drift smoke test passed
+admin submit uploaded 1061368595 pack bytes, 1825840 delta bytes
+clone hashes verified
+sparse frame reconstruction verified
+100000 files, median ms 41.98875000000157 max 47.37025000000017
+edit and delete visible
+
+Signed transfer
+---------------
+1 GiB each direction, 1073836896 bytes per direction, 10.45s elapsed
+
+Studio history and load
+-----------------------
+23 masters ingested in 47.29s
+46 masters ingested in 93.53s
+68 masters ingested in 133.29s
+90 masters ingested in 174.01s
+assembled 175.44s
+persisted 195.47s
+reopened 10.56s
+verified 252859 paths, 330765560955 logical bytes, 571375 chunks, 50000 changes + 100 pending, 15100 reviews, 5 streams, 253.34s total
+server ready 10.23s
+locks n=20 median 199.7ms p95 299.7ms
+fetch-file n=20 median 314.1ms p95 371.5ms
+historical TIFF verified 2.58s
+50,000 history rows verified 0.21s
+100 open reviews in 0.22s
+stack tip preview 0.18s
+anchored comment acknowledged 0.04s
+second user verified anchor
+Studio space before client workload, KiB    22983736
+
+Frozen build follow-up · long signed transfer and restore integrity
+Command   python3 tools/transfer.py 100
+Exit code   0
+100 GiB each direction, 107383689600 bytes per direction, 955.05s elapsed
+100 consecutive checkpoints verified in freeze-transfer-macos.csv
+SHA-256 of both release binaries matched before and after the run.
+8b6f576155583d948cdb35b51c3f56e97060698cf732da584c0b8c42054b4aec  target/release/vcs-server
+9a08ce58cd2b6105e7b333d3ff29a0f976eb16bf38a07c86ec16b17ce8367caf  target/release/examples/transfer
+Repaired the damaged cached original and verified its SHA-256 on checkout.
+Refused to overwrite a one-byte working edit on warm checkout. SHA-256 unchanged after refusal.
+Verified return to the edited version and fsck after removing the injected edit.
+
+Peer partitions on loopback with voter-local packs
+Command   python3 benchmarks/partition_test.py
+Exit code   0
+{"voters": 3, "fault": "close", "isolated": [1], "successor": 2, "election_s": 1.58, "healing_s": 0.378, "applied_before": 2, "applied_majority": 13, "blocked_events": 47, "rejected_reads": 1, "rejected_writes": 2, "verified_binary_bytes": 3145728, "fresh_clones": 6, "journal_sha256": "6d9e5c8b0687fad68c6780eaf9eb30c5dcfb072ecebc9fb6a36f4f4f98ee0362", "verified_after_restart": true}
+{"voters": 3, "fault": "stall", "isolated": [2], "successor": 3, "election_s": 1.932, "healing_s": 0.191, "applied_before": 2, "applied_majority": 13, "blocked_events": 3, "rejected_reads": 1, "rejected_writes": 2, "verified_binary_bytes": 3145728, "fresh_clones": 6, "journal_sha256": "6b149531379bc54e9d59a8bd308214edb6f295c9d1e5527e87ddbdf48f3ea145", "verified_after_restart": true}
+{"voters": 5, "fault": "close", "isolated": [4, 1], "successor": 5, "election_s": 2.516, "healing_s": 0.406, "applied_before": 2, "applied_majority": 13, "blocked_events": 94, "rejected_reads": 2, "rejected_writes": 3, "verified_binary_bytes": 3145728, "fresh_clones": 10, "journal_sha256": "4db148a67756833aa5b3331b453a683f6c6c95a619e01245e5ff3f583599f47e", "verified_after_restart": true}
+{"voters": 5, "fault": "stall", "isolated": [1, 2], "successor": 4, "election_s": 2.219, "healing_s": 0.315, "applied_before": 2, "applied_majority": 13, "blocked_events": 9, "rejected_reads": 2, "rejected_writes": 3, "verified_binary_bytes": 3145728, "fresh_clones": 10, "journal_sha256": "49b068c8362b82b45e353f1248e600f98e78472fc693bfa3e13c9e436711d9c0", "verified_after_restart": true}
+
+Peer link test with the updated proxy harness
+Command   python3 benchmarks/partition_test.py --pooled
+Exit code   0
+{"voters": 3, "fault": "close", "isolated": [2], "successor": 3, "election_s": 1.58, "healing_s": 0.293, "applied_before": 2, "applied_majority": 16, "blocked_events": 82, "rejected_reads": 1, "rejected_writes": 2, "verified_binary_bytes": 3145728, "fresh_clones": 6, "journal_sha256": "7f9cad30795aba830cdf4b9f8122d1ef219f40efe0b8560c59def5fae5b6cb56", "verified_after_restart": true, "blocked_from": "out", "storage_refusal": true, "matching_packs": 1, "minority_applied": 2}
+{"voters": 3, "fault": "close", "isolated": [3], "successor": 1, "election_s": 4.048, "healing_s": 0.189, "applied_before": 2, "applied_majority": 16, "blocked_events": 56, "rejected_reads": 1, "rejected_writes": 2, "verified_binary_bytes": 3145728, "fresh_clones": 6, "journal_sha256": "60d0faba2f6e5f0e91d510c30a355505d5f1bd2fa43c083f3bfc6a01c20cfbbc", "verified_after_restart": true, "blocked_from": "in", "storage_refusal": true, "matching_packs": 1, "minority_applied": 2}
+{"voters": 5, "fault": "close", "isolated": [4, 1], "successor": 5, "election_s": 1.71, "healing_s": 0.602, "applied_before": 2, "applied_majority": 16, "blocked_events": 235, "rejected_reads": 2, "rejected_writes": 3, "verified_binary_bytes": 3145728, "fresh_clones": 10, "journal_sha256": "42aef448182b520ab5eeddc79db5cb7b9aa4804631e825dc51cbda6dd39804bd", "verified_after_restart": true, "blocked_from": "out", "storage_refusal": true, "matching_packs": 1, "minority_applied": 2}
+{"voters": 5, "fault": "close", "isolated": [4, 1], "successor": 3, "election_s": 3.846, "healing_s": 0.672, "applied_before": 2, "applied_majority": 16, "blocked_events": 101, "rejected_reads": 2, "rejected_writes": 3, "verified_binary_bytes": 3145728, "fresh_clones": 10, "journal_sha256": "e8cbe62827e97560e7c8ee8941c0e601f95d8be9f915a56522af78b91caae381", "verified_after_restart": true, "blocked_from": "in", "storage_refusal": true, "matching_packs": 1, "minority_applied": 2}
+
+Peer link test with the updated proxy harness
+Command   python3 benchmarks/partition_test.py
+Exit code   0
+{"voters": 3, "fault": "close", "isolated": [1], "successor": 2, "election_s": 2.01, "healing_s": 0.455, "applied_before": 2, "applied_majority": 13, "blocked_events": 47, "rejected_reads": 1, "rejected_writes": 2, "verified_binary_bytes": 3145728, "fresh_clones": 6, "journal_sha256": "438f3c1c010ddf18b564d85e4086d221dfce7349d2bbe2a4c7fbc4943126c43d", "verified_after_restart": true}
+{"voters": 3, "fault": "stall", "isolated": [1], "successor": 3, "election_s": 1.609, "healing_s": 0.189, "applied_before": 2, "applied_majority": 13, "blocked_events": 3, "rejected_reads": 1, "rejected_writes": 2, "verified_binary_bytes": 3145728, "fresh_clones": 6, "journal_sha256": "2622c6dc9fdfcba73c52122a1ccdd3e171d92ab30aa884e576e542657d9f863a", "verified_after_restart": true}
+{"voters": 5, "fault": "close", "isolated": [2, 1], "successor": 3, "election_s": 2.002, "healing_s": 0.409, "applied_before": 2, "applied_majority": 13, "blocked_events": 100, "rejected_reads": 2, "rejected_writes": 3, "verified_binary_bytes": 3145728, "fresh_clones": 10, "journal_sha256": "383c21021502153924160f5e402f77d5b2acf2952db68f70d117527ee8f1095a", "verified_after_restart": true}
+{"voters": 5, "fault": "stall", "isolated": [4, 1], "successor": 2, "election_s": 2.126, "healing_s": 0.311, "applied_before": 2, "applied_majority": 13, "blocked_events": 8, "rejected_reads": 2, "rejected_writes": 3, "verified_binary_bytes": 3145728, "fresh_clones": 10, "journal_sha256": "9eb377bc4dcde551f86e8c17e64ce070b5dd8e71be84d1044ccfe2785ddda44f", "verified_after_restart": true}
+
+Returning to a 100-layer review on three voters
+Three CLI runs and one Godot run, all exited 0.
+{"trial": 1, "case": "unrelated", "rewritten": 51, "carried": 50, "pending": [50], "displayed": [50], "review_ms": 77.39, "combined_bytes": 90269, "since_bytes": 102, "leader_loss": false}
+{"trial": 1, "case": "shared", "rewritten": 51, "carried": 49, "pending": [50, 75], "displayed": [50, 75], "review_ms": 80.14, "combined_bytes": 90270, "since_bytes": 586, "leader_loss": true}
+{"trial": 1, "case": "policy", "rewritten": 51, "carried": 0, "pending": [50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100], "displayed": [50], "review_ms": 77.71, "combined_bytes": 90339, "since_bytes": 103, "leader_loss": false}
+{"trial": 1, "landed": 100, "verified_files": 101, "matching_journals": 3}
+{"trial": 2, "case": "unrelated", "rewritten": 51, "carried": 50, "pending": [50], "displayed": [50], "review_ms": 79.15, "combined_bytes": 90269, "since_bytes": 102, "leader_loss": false}
+{"trial": 2, "case": "shared", "rewritten": 51, "carried": 49, "pending": [50, 75], "displayed": [50, 75], "review_ms": 83.56, "combined_bytes": 90270, "since_bytes": 586, "leader_loss": true}
+{"trial": 2, "case": "policy", "rewritten": 51, "carried": 0, "pending": [50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100], "displayed": [50], "review_ms": 80.3, "combined_bytes": 90339, "since_bytes": 103, "leader_loss": false}
+{"trial": 2, "landed": 100, "verified_files": 101, "matching_journals": 3}
+{"trial": 3, "case": "unrelated", "rewritten": 51, "carried": 50, "pending": [50], "displayed": [50], "review_ms": 79.22, "combined_bytes": 90269, "since_bytes": 102, "leader_loss": false}
+{"trial": 3, "case": "shared", "rewritten": 51, "carried": 49, "pending": [50, 75], "displayed": [50, 75], "review_ms": 80.81, "combined_bytes": 90270, "since_bytes": 586, "leader_loss": true}
+{"trial": 3, "case": "policy", "rewritten": 51, "carried": 0, "pending": [50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100], "displayed": [50], "review_ms": 79.63, "combined_bytes": 90339, "since_bytes": 103, "leader_loss": false}
+{"trial": 3, "landed": 100, "verified_files": 101, "matching_journals": 3}
+{"trial": 4, "case": "unrelated", "rewritten": 51, "carried": 50, "pending": [50], "displayed": [50], "review_ms": 75.35, "combined_bytes": 90269, "since_bytes": 102, "leader_loss": false, "godot": true}
+{"trial": 4, "case": "shared", "rewritten": 51, "carried": 49, "pending": [50, 75], "displayed": [50, 75], "review_ms": 82.47, "combined_bytes": 90270, "since_bytes": 586, "leader_loss": true, "godot": true}
+{"trial": 4, "case": "policy", "rewritten": 51, "carried": 0, "pending": [50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100], "displayed": [50], "review_ms": 76.11, "combined_bytes": 90339, "since_bytes": 103, "leader_loss": false, "godot": true}
+{"trial": 4, "landed": 100, "verified_files": 101, "matching_journals": 3}

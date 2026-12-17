@@ -1,0 +1,6 @@
+{"voters": 5, "endpoints": 1, "clients": 15, "verified_reads": 150, "reads_per_second": 176.3}
+{"voters": 5, "endpoints": 3, "clients": 15, "verified_reads": 150, "reads_per_second": 511.7}
+{"voters": 5, "endpoints": 5, "clients": 15, "verified_reads": 150, "reads_per_second": 798.5}
+{"voters": 5, "endpoints": 5, "clients": 15, "verified_reads": 150, "reads_per_second": 829.9}
+{"voters": 5, "endpoints": 3, "clients": 15, "verified_reads": 150, "reads_per_second": 529.1}
+{"voters": 5, "endpoints": 1, "clients": 15, "verified_reads": 150, "reads_per_second": 176.1}

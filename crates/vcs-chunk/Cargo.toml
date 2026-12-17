@@ -1,0 +1,13 @@
+[package]
+name = "vcs-chunk"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vcs-core.workspace = true
+rayon = "1"
+zstd.workspace = true
+[dev-dependencies]
+blake3.workspace = true
+serde_json = "1"

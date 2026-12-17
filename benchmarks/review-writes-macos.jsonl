@@ -1,0 +1,6 @@
+{"mode": "individual", "phase": "steady", "clients": 12, "users": 3, "acknowledged": 144, "elapsed_s": 6.708, "writes_s": 21.5, "p50_ms": 555.1, "p95_ms": 614.1, "max_ms": 641.8}
+{"mode": "individual", "phase": "election", "clients": 12, "users": 3, "acknowledged": 144, "elapsed_s": 7.475, "writes_s": 19.3, "p50_ms": 421.9, "p95_ms": 2645.2, "max_ms": 2959.8}
+{"mode": "grouped", "phase": "steady", "clients": 12, "users": 3, "acknowledged": 144, "elapsed_s": 1.068, "writes_s": 134.8, "p50_ms": 90.0, "p95_ms": 96.3, "max_ms": 98.2}
+{"mode": "grouped", "phase": "election", "clients": 12, "users": 3, "acknowledged": 144, "elapsed_s": 2.764, "writes_s": 52.1, "p50_ms": 74.3, "p95_ms": 1924.9, "max_ms": 1983.0}
+{"mode": "grouped-godot", "phase": "steady", "clients": 12, "users": 3, "acknowledged": 144, "elapsed_s": 1.084, "writes_s": 132.9, "p50_ms": 89.9, "p95_ms": 102.7, "max_ms": 103.4}
+{"mode": "grouped-godot", "phase": "election", "clients": 12, "users": 3, "acknowledged": 144, "elapsed_s": 3.559, "writes_s": 40.5, "p50_ms": 71.9, "p95_ms": 2745.7, "max_ms": 2793.8}

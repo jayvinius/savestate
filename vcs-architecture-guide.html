@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stacksave — Visual Architecture Guide</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    color: var(--foreground);
+    line-height: 1.45;
+    font-size: 13px;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  .tab-btn {
+    appearance: none;
+    background: var(--secondary);
+    color: var(--muted-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .tab-btn:hover {
+    color: var(--foreground);
+    border-color: var(--ring, var(--primary));
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card:last-child { margin-bottom: 0; }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 4px 0;
+    color: var(--foreground);
+  }
+  .section-sub {
+    font-size: 12px;
+    color: var(--muted-foreground);
+    margin: 0 0 12px 0;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 560px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .mini-box {
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 10px 12px;
+  }
+  .mini-box h4 {
+    margin: 0 0 4px 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--foreground);
+  }
+  .mini-box p {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--muted-foreground);
+  }
+
+  .pill {
+    display: inline-block;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--code-background, var(--secondary));
+    color: var(--foreground);
+  }
+  .pill.c1 { border-color: var(--chart-1); background: color-mix(in srgb, var(--chart-1) 14%, transparent); }
+  .pill.c2 { border-color: var(--chart-2); background: color-mix(in srgb, var(--chart-2) 14%, transparent); }
+  .pill.c3 { border-color: var(--chart-3); background: color-mix(in srgb, var(--chart-3) 14%, transparent); }
+  .pill.c4 { border-color: var(--chart-4); background: color-mix(in srgb, var(--chart-4) 14%, transparent); }
+  .pill.ok { border-color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+  .pill.warn { border-color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .svg-label {
+    font-family: var(--font-sans, sans-serif);
+    fill: var(--foreground);
+    font-weight: 600;
+  }
+  .svg-sub {
+    font-family: var(--font-sans, sans-serif);
+    fill: var(--muted-foreground);
+  }
+  .svg-mono {
+    font-family: var(--font-mono, monospace);
+    fill: var(--foreground);
+  }
+
+  /* Interactive disk calculator */
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+  }
+  .slider-row label {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--primary);
+  }
+  .bar-group { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: flex; flex-direction: column; gap: 4px; }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+  }
+  .bar-meta strong { color: var(--foreground); }
+  .bar-meta span { font-family: var(--font-mono, monospace); color: var(--muted-foreground); }
+  .bar-track {
+    height: 16px;
+    border-radius: 6px;
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.2s ease;
+  }
+
+  .step-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  @media (max-width: 580px) {
+    .step-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .step-card {
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 9px 10px;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    margin-right: 5px;
+  }
+  .step-card h5 {
+    margin: 0 0 4px 0;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+  }
+  .step-card p {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+</style>
+</head>
+<body>
+
+<div class="tabs" role="tablist">
+  <button class="tab-btn active" data-tab="storage" role="tab" aria-selected="true">1. Chunking &amp; Xorbs</button>
+  <button class="tab-btn" data-tab="worktrees" role="tab" aria-selected="false">2. Zero-Copy Worktrees</button>
+  <button class="tab-btn" data-tab="stacks" role="tab" aria-selected="false">3. Stacked Diffs &amp; jj</button>
+  <button class="tab-btn" data-tab="sync" role="tab" aria-selected="false">4. Fast Sync</button>
+  <button class="tab-btn" data-tab="gc" role="tab" aria-selected="false">5. Safe GC</button>
+</div>
+
+<!-- TAB 1: STORAGE & CHUNKING -->
+<section class="panel active" id="panel-storage">
+  <div class="card">
+    <h3 class="section-title">How a 2 GiB Binary Edit Only Uploads ~128 KiB</h3>
+    <p class="section-sub">Instead of storing whole files (Git/Perforce), every file is sliced at content-defined boundaries (FastCDC), hashed with BLAKE3, and packed into immutable 32–64 MiB super-blocks called <strong>Xorbs</strong>.</p>
+
+    <svg viewBox="0 0 680 265" aria-label="FastCDC chunking and Xorb packing diagram">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+        </marker>
+        <marker id="arr-c1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--chart-1)" />
+        </marker>
+      </defs>
+
+      <!-- Row 1: Original file -->
+      <text x="4" y="16" font-size="11" class="svg-label">Original File (hero.uasset — 2 GiB)</text>
+      <g transform="translate(4, 24)">
+        <rect x="0" y="0" width="95" height="34" rx="5" fill="color-mix(in srgb, var(--chart-1) 18%, transparent)" stroke="var(--chart-1)" />
+        <text x="47" y="15" text-anchor="middle" font-size="10.5" class="svg-mono">Chunk A</text>
+        <text x="47" y="28" text-anchor="middle" font-size="9" class="svg-sub">68 KiB</text>
+
+        <rect x="101" y="0" width="110" height="34" rx="5" fill="color-mix(in srgb, var(--chart-2) 18%, transparent)" stroke="var(--chart-2)" />
+        <text x="156" y="15" text-anchor="middle" font-size="10.5" class="svg-mono">Chunk B</text>
+        <text x="156" y="28" text-anchor="middle" font-size="9" class="svg-sub">74 KiB</text>
+
+        <rect x="217" y="0" width="98" height="34" rx="5" fill="color-mix(in srgb, var(--chart-3) 18%, transparent)" stroke="var(--chart-3)" />
+        <text x="266" y="15" text-anchor="middle" font-size="10.5" class="svg-mono">Chunk C</text>
+        <text x="266" y="28" text-anchor="middle" font-size="9" class="svg-sub">59 KiB</text>
+
+        <rect x="321" y="0" width="108" height="34" rx="5" fill="color-mix(in srgb, var(--chart-4) 18%, transparent)" stroke="var(--chart-4)" />
+        <text x="375" y="15" text-anchor="middle" font-size="10.5" class="svg-mono">Chunk D</text>
+        <text x="375" y="28" text-anchor="middle" font-size="9" class="svg-sub">81 KiB</text>
+
+        <rect x="435" y="0" width="235" height="34" rx="5" fill="var(--secondary)" stroke="var(--border)" stroke-dasharray="4 3" />
+        <text x="552" y="21" text-anchor="middle" font-size="10.5" class="svg-sub">... 30,000 more chunks ...</text>
+      </g>
+
+      <!-- Row 2: Edited file -->
+      <text x="4" y="84" font-size="11" class="svg-label">After Inserting 100 Bytes Near the Start (FastCDC Resynchronizes!)</text>
+      <g transform="translate(4, 92)">
+        <rect x="0" y="0" width="103" height="34" rx="5" fill="color-mix(in srgb, var(--destructive) 22%, transparent)" stroke="var(--destructive)" stroke-width="1.6" />
+        <text x="51" y="15" text-anchor="middle" font-size="10.5" class="svg-mono">Chunk A'</text>
+        <text x="51" y="28" text-anchor="middle" font-size="9" class="svg-sub">NEW (upload)</text>
+
+        <rect x="109" y="0" width="102" height="34" rx="5" fill="color-mix(in srgb, var(--chart-2) 18%, transparent)" stroke="var(--chart-2)" />
+        <text x="160" y="15" text-anchor="middle" font-size="10.5" class="svg-mono">Chunk B</text>
+        <text x="160" y="28" text-anchor="middle" font-size="9" class="svg-sub">UNCHANGED</text>
+
+        <rect x="217" y="0" width="98" height="34" rx="5" fill="color-mix(in srgb, var(--chart-3) 18%, transparent)" stroke="var(--chart-3)" />
+        <text x="266" y="15" text-anchor="middle" font-size="10.5" class="svg-mono">Chunk C</text>
+        <text x="266" y="28" text-anchor="middle" font-size="9" class="svg-sub">UNCHANGED</text>
+
+        <rect x="321" y="0" width="108" height="34" rx="5" fill="color-mix(in srgb, var(--chart-4) 18%, transparent)" stroke="var(--chart-4)" />
+        <text x="375" y="15" text-anchor="middle" font-size="10.5" class="svg-mono">Chunk D</text>
+        <text x="375" y="28" text-anchor="middle" font-size="9" class="svg-sub">UNCHANGED</text>
+
+        <rect x="435" y="0" width="235" height="34" rx="5" fill="var(--secondary)" stroke="var(--border)" stroke-dasharray="4 3" />
+        <text x="552" y="21" text-anchor="middle" font-size="10.5" class="svg-sub">... 99.99% reused via BLAKE3 ...</text>
+      </g>
+
+      <!-- Arrows down to Prolly Tree & Xorb -->
+      <line x1="160" y1="130" x2="160" y2="162" stroke="var(--muted-foreground)" stroke-width="1.3" marker-end="url(#arr)" />
+      <line x1="510" y1="130" x2="510" y2="162" stroke="var(--muted-foreground)" stroke-width="1.3" marker-end="url(#arr)" />
+
+      <!-- Bottom Left: Prolly Tree Manifest -->
+      <g transform="translate(4, 168)">
+        <rect x="0" y="0" width="320" height="90" rx="8" fill="var(--secondary)" stroke="var(--border)" />
+        <text x="12" y="18" font-size="11" class="svg-label">File Identity: Prolly Tree (Metadata Pack)</text>
+        <rect x="108" y="26" width="104" height="20" rx="4" fill="color-mix(in srgb, var(--chart-1) 18%, transparent)" stroke="var(--chart-1)" />
+        <text x="160" y="40" text-anchor="middle" font-size="9.5" class="svg-mono">Root Manifest</text>
+        <line x1="135" y1="46" x2="72" y2="60" stroke="var(--muted-foreground)" />
+        <line x1="185" y1="46" x2="245" y2="60" stroke="var(--muted-foreground)" />
+        <rect x="14" y="60" width="128" height="22" rx="4" fill="var(--card)" stroke="var(--destructive)" />
+        <text x="78" y="75" text-anchor="middle" font-size="9" class="svg-mono">[A', B, C, ...]</text>
+        <rect x="156" y="60" width="150" height="22" rx="4" fill="var(--card)" stroke="var(--border)" />
+        <text x="231" y="75" text-anchor="middle" font-size="9" class="svg-mono">Unchanged Subtree (reused)</text>
+      </g>
+
+      <!-- Bottom Right: Self-Framed Xorb -->
+      <g transform="translate(340, 168)">
+        <rect x="0" y="0" width="334" height="90" rx="8" fill="var(--secondary)" stroke="var(--border)" />
+        <text x="12" y="18" font-size="11" class="svg-label">Physical Storage: Immutable Xorb (32–64 MiB)</text>
+        <g transform="translate(12, 28)">
+          <rect x="0" y="0" width="44" height="32" rx="4" fill="var(--card)" stroke="var(--border)" />
+          <text x="22" y="19" text-anchor="middle" font-size="8.5" class="svg-mono">Hdr</text>
+
+          <rect x="48" y="0" width="60" height="32" rx="4" fill="color-mix(in srgb, var(--destructive) 20%, transparent)" stroke="var(--destructive)" />
+          <text x="78" y="14" text-anchor="middle" font-size="8.5" class="svg-mono">Frame A'</text>
+          <text x="78" y="25" text-anchor="middle" font-size="8" class="svg-sub">Zstd/Raw</text>
+
+          <rect x="112" y="0" width="60" height="32" rx="4" fill="color-mix(in srgb, var(--chart-2) 18%, transparent)" stroke="var(--chart-2)" />
+          <text x="142" y="14" text-anchor="middle" font-size="8.5" class="svg-mono">Frame X</text>
+          <text x="142" y="25" text-anchor="middle" font-size="8" class="svg-sub">Zstd/Raw</text>
+
+          <rect x="176" y="0" width="76" height="32" rx="4" fill="var(--card)" stroke="var(--chart-3)" />
+          <text x="214" y="14" text-anchor="middle" font-size="8.5" class="svg-mono">Sorted</text>
+          <text x="214" y="25" text-anchor="middle" font-size="8" class="svg-sub">Footer Idx</text>
+
+          <rect x="256" y="0" width="54" height="32" rx="4" fill="color-mix(in srgb, var(--success) 16%, transparent)" stroke="var(--success)" />
+          <text x="283" y="14" text-anchor="middle" font-size="8.5" class="svg-mono">xorb_id</text>
+          <text x="283" y="25" text-anchor="middle" font-size="8" class="svg-sub">BLAKE3</text>
+        </g>
+        <text x="12" y="78" font-size="9.2" class="svg-sub">1 HTTP Range fetches contiguous chunks; every byte verified via BLAKE3.</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="grid-3">
+    <div class="mini-box">
+      <h4><span class="pill c1">Small Files</span> Zero Bloat</h4>
+      <p>Files &le;512 B inline in the tree; 1-chunk files point straight to the chunk—no extra manifest object for source code.</p>
+    </div>
+    <div class="mini-box">
+      <h4><span class="pill c2">Smart Zstd</span> Entropy Gate</h4>
+      <p>A fast 4 KiB trial probe compresses code/raw meshes with Zstd (+ dictionaries) and skips already-compressed <code>.mp4</code>/<code>.jpg</code>.</p>
+    </div>
+    <div class="mini-box">
+      <h4><span class="pill ok">Bit-Identical</span> Parallel CDC</h4>
+      <p>Frozen Gear table + exact seam reconciliation means every CPU core and every peer produces identical chunk hashes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TAB 2: WORKTREES & DISK -->
+<section class="panel" id="panel-worktrees">
+  <div class="card">
+    <h3 class="section-title">How 10 Worktrees Share One Copy of a 100 GiB Repo</h3>
+    <p class="section-sub">Worktrees share one local store and use OS Copy-on-Write <strong>reflinks</strong> (APFS <code>clonefile</code>, Btrfs/XFS <code>FICLONE</code>, Windows ReFS). Disk blocks are only allocated when a worktree actually edits a file.</p>
+
+    <svg viewBox="0 0 680 185" aria-label="Zero-copy reflink worktrees diagram">
+      <!-- Shared store on left -->
+      <rect x="4" y="8" width="210" height="168" rx="8" fill="var(--secondary)" stroke="var(--border)" />
+      <text x="16" y="28" font-size="11.5" class="svg-label">Shared Local Store (.vcs/)</text>
+      <rect x="16" y="38" width="186" height="36" rx="5" fill="var(--card)" stroke="var(--chart-1)" />
+      <text x="26" y="54" font-size="10" class="svg-mono">Xorbs + LMDB Index</text>
+      <text x="26" y="67" font-size="9" class="svg-sub">Young/Old packs (or evicted if remote)</text>
+
+      <rect x="16" y="82" width="186" height="40" rx="5" fill="color-mix(in srgb, var(--chart-2) 15%, transparent)" stroke="var(--chart-2)" />
+      <text x="26" y="98" font-size="10" class="svg-mono">Canonical Read-Only Cache</text>
+      <text x="26" y="112" font-size="9" class="svg-sub">1 physical copy on disk (100 GiB)</text>
+
+      <rect x="16" y="130" width="186" height="34" rx="5" fill="var(--card)" stroke="var(--border)" />
+      <text x="26" y="145" font-size="10" class="svg-mono">op log + Shared View</text>
+      <text x="26" y="158" font-size="9" class="svg-sub">Tracks every workspace's @ commit</text>
+
+      <!-- Reflink arrows -->
+      <path d="M 202 102 C 250 102, 250 38, 294 38" fill="none" stroke="var(--chart-2)" stroke-width="1.6" stroke-dasharray="4 2" />
+      <path d="M 202 102 C 250 102, 250 96, 294 96" fill="none" stroke="var(--chart-2)" stroke-width="1.6" stroke-dasharray="4 2" />
+      <path d="M 202 102 C 250 102, 250 154, 294 154" fill="none" stroke="var(--chart-2)" stroke-width="1.6" stroke-dasharray="4 2" />
+      <text x="252" y="24" text-anchor="middle" font-size="9.5" class="svg-sub">OS CoW</text>
+      <text x="252" y="35" text-anchor="middle" font-size="9.5" class="svg-sub">Reflinks</text>
+
+      <!-- Worktree 1 -->
+      <rect x="298" y="10" width="376" height="48" rx="7" fill="var(--card)" stroke="var(--border)" />
+      <text x="310" y="29" font-size="11" class="svg-label">Worktree 1: main (ws1@)</text>
+      <text x="310" y="46" font-size="10" class="svg-sub">All 100 GiB reflinked &rarr; <tspan class="svg-mono">+0 GiB extra disk</tspan></text>
+      <rect x="576" y="20" width="86" height="24" rx="12" fill="color-mix(in srgb, var(--success) 16%, transparent)" stroke="var(--success)" />
+      <text x="619" y="36" text-anchor="middle" font-size="10" class="svg-mono">0 GiB delta</text>
+
+      <!-- Worktree 2 -->
+      <rect x="298" y="68" width="376" height="48" rx="7" fill="var(--card)" stroke="var(--chart-3)" />
+      <text x="310" y="87" font-size="11" class="svg-label">Worktree 2: boss-level-art (ws2@)</text>
+      <text x="310" y="104" font-size="10" class="svg-sub">Edited 12 MiB of boss.uasset &rarr; OS CoW allocates only dirty blocks</text>
+      <rect x="576" y="78" width="86" height="24" rx="12" fill="color-mix(in srgb, var(--chart-3) 16%, transparent)" stroke="var(--chart-3)" />
+      <text x="619" y="94" text-anchor="middle" font-size="10" class="svg-mono">+12 MiB</text>
+
+      <!-- Worktree 3 -->
+      <rect x="298" y="126" width="376" height="48" rx="7" fill="var(--card)" stroke="var(--border)" />
+      <text x="310" y="145" font-size="11" class="svg-label">Worktree 3: review-change-k9x (sparse)</text>
+      <text x="310" y="162" font-size="10" class="svg-sub">Materializes ONLY the 3 files touched in that stacked diff</text>
+      <rect x="576" y="136" width="86" height="24" rx="12" fill="color-mix(in srgb, var(--success) 16%, transparent)" stroke="var(--success)" />
+      <text x="619" y="152" text-anchor="middle" font-size="10" class="svg-mono">~0 GiB</text>
+    </svg>
+  </div>
+
+  <div class="card">
+    <h3 class="section-title">Interactive Disk Footprint Calculator (100 GiB Incompressible Binary Repo)</h3>
+    <div class="slider-row">
+      <label for="wt-slider">Concurrent Worktrees: <span id="wt-count" class="pill c1">5</span></label>
+      <input id="wt-slider" type="range" min="1" max="10" value="5" />
+    </div>
+    <div class="bar-group" id="disk-bars"></div>
+  </div>
+</section>
+
+<!-- TAB 3: STACKED DIFFS & JJ -->
+<section class="panel" id="panel-stacks">
+  <div class="card">
+    <h3 class="section-title">Stacked Diffs Without Branch Clutter (or Binary Corruption)</h3>
+    <p class="section-sub">Every commit has a permanent <code>change_id</code>. Edit commit 2 &rarr; commits 3 &amp; 4 auto-rebase, binary conflicts stay algebraic (0 duplicated bytes), and reviewers get clean rebase-noise-free interdiffs.</p>
+
+    <svg viewBox="0 0 680 245" aria-label="Stacked diffs, auto-rebase, and interdiff diagram">
+      <defs>
+        <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+        </marker>
+      </defs>
+
+      <!-- Top track: Stack v1 -->
+      <text x="4" y="16" font-size="11" class="svg-label">Stack v1 (Single Atomic Upload &rarr; No Manual Branch Names Needed)</text>
+      <g transform="translate(4, 24)">
+        <rect x="0" y="4" width="84" height="36" rx="6" fill="var(--secondary)" stroke="var(--border)" />
+        <text x="42" y="20" text-anchor="middle" font-size="10" class="svg-mono">main</text>
+        <text x="42" y="33" text-anchor="middle" font-size="8.5" class="svg-sub">immutable</text>
+
+        <line x1="84" y1="22" x2="106" y2="22" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+        <rect x="110" y="4" width="124" height="36" rx="6" fill="color-mix(in srgb, var(--chart-1) 15%, transparent)" stroke="var(--chart-1)" />
+        <text x="172" y="19" text-anchor="middle" font-size="10" class="svg-mono">C1 [id: k9x]</text>
+        <text x="172" y="33" text-anchor="middle" font-size="8.5" class="svg-sub">Shader refactor</text>
+
+        <line x1="234" y1="22" x2="256" y2="22" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+        <rect x="260" y="4" width="124" height="36" rx="6" fill="color-mix(in srgb, var(--chart-2) 15%, transparent)" stroke="var(--chart-2)" />
+        <text x="322" y="19" text-anchor="middle" font-size="10" class="svg-mono">C2 [id: m4p]</text>
+        <text x="322" y="33" text-anchor="middle" font-size="8.5" class="svg-sub">Lighting rig</text>
+
+        <line x1="384" y1="22" x2="406" y2="22" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+        <rect x="410" y="4" width="124" height="36" rx="6" fill="color-mix(in srgb, var(--chart-3) 15%, transparent)" stroke="var(--chart-3)" />
+        <text x="472" y="19" text-anchor="middle" font-size="10" class="svg-mono">C3 [id: q7r]</text>
+        <text x="472" y="33" text-anchor="middle" font-size="8.5" class="svg-sub">Boss texture</text>
+
+        <line x1="534" y1="22" x2="556" y2="22" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+        <rect x="560" y="4" width="112" height="36" rx="6" fill="color-mix(in srgb, var(--chart-4) 15%, transparent)" stroke="var(--chart-4)" />
+        <text x="616" y="19" text-anchor="middle" font-size="10" class="svg-mono">C4 [id: v2t]</text>
+        <text x="616" y="33" text-anchor="middle" font-size="8.5" class="svg-sub">Arena level</text>
+      </g>
+
+      <!-- Middle track: After editing C2 -->
+      <text x="4" y="88" font-size="11" class="svg-label">After Amending C2: C3 &amp; C4 Auto-Rebase (Same change_ids!)</text>
+      <g transform="translate(4, 96)">
+        <rect x="0" y="4" width="84" height="36" rx="6" fill="var(--secondary)" stroke="var(--border)" />
+        <text x="42" y="25" text-anchor="middle" font-size="10" class="svg-mono">main</text>
+
+        <line x1="84" y1="22" x2="106" y2="22" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+        <rect x="110" y="4" width="124" height="36" rx="6" fill="color-mix(in srgb, var(--chart-1) 15%, transparent)" stroke="var(--chart-1)" />
+        <text x="172" y="19" text-anchor="middle" font-size="10" class="svg-mono">C1 [id: k9x]</text>
+        <text x="172" y="33" text-anchor="middle" font-size="8.5" class="svg-sub">untouched</text>
+
+        <line x1="234" y1="22" x2="256" y2="22" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+        <rect x="260" y="4" width="124" height="36" rx="6" fill="color-mix(in srgb, var(--success) 20%, transparent)" stroke="var(--success)" stroke-width="1.6" />
+        <text x="322" y="19" text-anchor="middle" font-size="10" class="svg-mono">C2' [id: m4p]</text>
+        <text x="322" y="33" text-anchor="middle" font-size="8.5" class="svg-sub">amended (v2)</text>
+
+        <line x1="384" y1="22" x2="406" y2="22" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+        <rect x="410" y="4" width="124" height="36" rx="6" fill="color-mix(in srgb, var(--warning) 20%, transparent)" stroke="var(--warning)" stroke-width="1.6" />
+        <text x="472" y="19" text-anchor="middle" font-size="10" class="svg-mono">C3' [id: q7r]</text>
+        <text x="472" y="33" text-anchor="middle" font-size="8.5" class="svg-sub">conflict: +A -B +C</text>
+
+        <line x1="534" y1="22" x2="556" y2="22" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+        <rect x="560" y="4" width="112" height="36" rx="6" fill="color-mix(in srgb, var(--chart-4) 15%, transparent)" stroke="var(--chart-4)" />
+        <text x="616" y="19" text-anchor="middle" font-size="10" class="svg-mono">C4' [id: v2t]</text>
+        <text x="616" y="33" text-anchor="middle" font-size="8.5" class="svg-sub">auto-rebased</text>
+      </g>
+
+      <!-- Bottom Callout Boxes -->
+      <g transform="translate(4, 154)">
+        <rect x="0" y="0" width="330" height="84" rx="8" fill="var(--secondary)" stroke="var(--warning)" />
+        <text x="12" y="19" font-size="11" class="svg-label">Binary Conflict Without Corruption (Tree-Level)</text>
+        <text x="12" y="37" font-size="10" class="svg-sub">Rebase NEVER aborts or writes &lt;&lt;&lt;&lt;&lt;&lt;&lt; into a .uasset.</text>
+        <text x="12" y="53" font-size="10" class="svg-sub">Tree stores pointers (+Ours -Base +Theirs) with 0 extra bytes.</text>
+        <text x="12" y="69" font-size="10" class="svg-mono">vcs resolve &rarr; opens side-0 / side-1 in .vcs/conflicts/</text>
+      </g>
+
+      <g transform="translate(346, 154)">
+        <rect x="0" y="0" width="328" height="84" rx="8" fill="var(--secondary)" stroke="var(--chart-1)" />
+        <text x="12" y="19" font-size="11" class="svg-label">Rebase-Noise-Free Interdiffs (v1 vs v2)</text>
+        <text x="12" y="37" font-size="10" class="svg-sub">To review C4' vs C4, rebase C4's old tree onto C3' in memory.</text>
+        <text x="12" y="53" font-size="10" class="svg-sub">Diffs show ONLY deliberate C4 edits (0 noise from C2').</text>
+        <text x="12" y="69" font-size="10" class="svg-mono">Untouched binaries match by hash &rarr; 0 bytes fetched!</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="step-list">
+    <div class="step-card">
+      <h5><span class="step-num">1</span>Create</h5>
+      <p><code>vcs new</code>, <code>split</code>, and <code>absorb</code> build clean stacked commits without naming branches.</p>
+    </div>
+    <div class="step-card">
+      <h5><span class="step-num">2</span>Submit</h5>
+      <p><code>vcs submit</code> pushes the whole stack in 1 upload session to <code>refs/changes/&lt;id&gt;</code>.</p>
+    </div>
+    <div class="step-card">
+      <h5><span class="step-num">3</span>Review</h5>
+      <p><code>vcs review &lt;id&gt;</code> opens an ephemeral sparse worktree with only that commit's files.</p>
+    </div>
+    <div class="step-card">
+      <h5><span class="step-num">4</span>Land</h5>
+      <p><code>vcs land</code> atomically merges approved bottom commits and auto-restacks the rest.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TAB 4: FAST SYNC & TIERED CACHING -->
+<section class="panel" id="panel-sync">
+  <div class="card">
+    <h3 class="section-title">Split Metadata &amp; Data Planes + Hedged Tiered Hydration</h3>
+    <p class="section-sub">Tiny metadata (commits, trees, manifests) syncs separately from massive immutable Xorbs. Because BLAKE3 verifies every byte, you can safely pull binary chunks from coworkers on LAN or edge CDNs.</p>
+
+    <svg viewBox="0 0 680 250" aria-label="Split plane sync and tiered hydration diagram">
+      <defs>
+        <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+        </marker>
+      </defs>
+
+      <!-- Client Box -->
+      <rect x="4" y="14" width="150" height="222" rx="8" fill="var(--secondary)" stroke="var(--primary)" stroke-width="1.5" />
+      <text x="79" y="36" text-anchor="middle" font-size="11.5" class="svg-label">Developer Laptop</text>
+      <rect x="16" y="48" width="126" height="44" rx="5" fill="var(--card)" stroke="var(--border)" />
+      <text x="79" y="66" text-anchor="middle" font-size="9.5" class="svg-mono">Durable Zone</text>
+      <text x="79" y="80" text-anchor="middle" font-size="8.5" class="svg-sub">Unpushed drafts (pinned)</text>
+
+      <rect x="16" y="102" width="126" height="44" rx="5" fill="var(--card)" stroke="var(--border)" />
+      <text x="79" y="120" text-anchor="middle" font-size="9.5" class="svg-mono">LRU Cache Zone</text>
+      <text x="79" y="134" text-anchor="middle" font-size="8.5" class="svg-sub">Evictable (remote-backed)</text>
+
+      <rect x="16" y="156" width="126" height="66" rx="5" fill="color-mix(in srgb, var(--success) 12%, transparent)" stroke="var(--success)" />
+      <text x="79" y="174" text-anchor="middle" font-size="9.5" class="svg-mono">BLAKE3 Verifier</text>
+      <text x="79" y="189" text-anchor="middle" font-size="8.5" class="svg-sub">Checks every chunk</text>
+      <text x="79" y="202" text-anchor="middle" font-size="8.5" class="svg-sub">before indexing &amp;</text>
+      <text x="79" y="214" text-anchor="middle" font-size="8.5" class="svg-sub">repacking into Xorbs</text>
+
+      <!-- Top lane: Metadata Plane -->
+      <rect x="194" y="14" width="480" height="72" rx="8" fill="color-mix(in srgb, var(--chart-1) 10%, transparent)" stroke="var(--chart-1)" />
+      <text x="208" y="34" font-size="11" class="svg-label">Metadata Plane (HTTP/2 RPC — Kilobytes)</text>
+      <text x="208" y="52" font-size="10" class="svg-sub">&bull; Hierarchical exact negotiation + Upload Sessions (pins reused Xorbs)</text>
+      <text x="208" y="68" font-size="10" class="svg-sub">&bull; <tspan class="svg-mono">Reconstruct()</tspan> returns signed byte-range terms + reader epoch</text>
+      <line x1="154" y1="50" x2="190" y2="50" stroke="var(--chart-1)" stroke-width="1.6" marker-end="url(#arr3)" />
+
+      <!-- Bottom lane: Data Plane Tiered Hydration -->
+      <rect x="194" y="102" width="480" height="134" rx="8" fill="var(--secondary)" stroke="var(--border)" />
+      <text x="208" y="122" font-size="11" class="svg-label">Data Plane: Hedged Tiered Hydration (Coalesced HTTP Range Fetches)</text>
+
+      <!-- Tier 1: LAN Peer -->
+      <rect x="208" y="134" width="142" height="88" rx="6" fill="var(--card)" stroke="var(--chart-2)" />
+      <text x="279" y="152" text-anchor="middle" font-size="10.5" class="svg-label">1. LAN Coworker</text>
+      <text x="279" y="168" text-anchor="middle" font-size="9" class="svg-mono">10 GbE (mTLS)</text>
+      <text x="279" y="184" text-anchor="middle" font-size="8.5" class="svg-sub">50 ms head-start</text>
+      <text x="279" y="198" text-anchor="middle" font-size="8.5" class="svg-sub">Salted mDNS discovery</text>
+      <text x="279" y="212" text-anchor="middle" font-size="8.5" class="svg-sub">Zero WAN cost!</text>
+
+      <!-- Tier 2: Edge CDN / S3 -->
+      <rect x="362" y="134" width="146" height="88" rx="6" fill="var(--card)" stroke="var(--chart-3)" />
+      <text x="435" y="152" text-anchor="middle" font-size="10.5" class="svg-label">2. Edge CDN / S3</text>
+      <text x="435" y="168" text-anchor="middle" font-size="9" class="svg-mono">HTTP/2 &amp; HTTP/3</text>
+      <text x="435" y="184" text-anchor="middle" font-size="8.5" class="svg-sub">Raced if LAN misses</text>
+      <text x="435" y="198" text-anchor="middle" font-size="8.5" class="svg-sub">Partition-isolated Xorbs</text>
+      <text x="435" y="212" text-anchor="middle" font-size="8.5" class="svg-sub">Version-pinned staging</text>
+
+      <!-- Tier 3: Origin / Remote Peer -->
+      <rect x="520" y="134" width="142" height="88" rx="6" fill="var(--card)" stroke="var(--chart-4)" />
+      <text x="591" y="152" text-anchor="middle" font-size="10.5" class="svg-label">3. Remote Peer</text>
+      <text x="591" y="168" text-anchor="middle" font-size="9" class="svg-mono">P2P / Origin</text>
+      <text x="591" y="184" text-anchor="middle" font-size="8.5" class="svg-sub">Direct peer fallback</text>
+      <text x="591" y="198" text-anchor="middle" font-size="8.5" class="svg-sub">Quarantine bad mirrors</text>
+      <text x="591" y="212" text-anchor="middle" font-size="8.5" class="svg-sub">Works w/o central host</text>
+
+      <line x1="154" y1="176" x2="190" y2="176" stroke="var(--chart-2)" stroke-width="1.6" marker-end="url(#arr3)" />
+    </svg>
+  </div>
+
+  <div class="grid-2">
+    <div class="mini-box">
+      <h4><span class="pill ok">Security</span> Zero Poisoning &amp; Zero Leaks</h4>
+      <p>Staged S3 uploads are verified by exact <code>VersionId+ETag</code> and BLAKE3-rehashed before indexing. Each <strong>Partition</strong> is one uniform read/dedup/Xorb boundary.</p>
+    </div>
+    <div class="mini-box">
+      <h4><span class="pill c1">Durability</span> Safe Partial Clones</h4>
+      <p>Your laptop never evicts the sole copy of a local commit unless a durable remote backs it with an immutable head or a <strong>non-expiring keep-ref</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TAB 5: SAFE GENERATIONAL GC -->
+<section class="panel" id="panel-gc">
+  <div class="card">
+    <h3 class="section-title">Why Generational GC + Write Barrier Beats Refcounting</h3>
+    <p class="section-sub">Chunk-level refcounting adds massive write amplification, hot-key locks, and distributed corruption races—and still needs compaction for immutable S3 objects. Generational Xorbs + SATB Mark keeps writes 100% append-only.</p>
+
+    <svg viewBox="0 0 680 235" aria-label="Generational Xorb GC and two-phase tombstone diagram">
+      <defs>
+        <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+        </marker>
+      </defs>
+
+      <!-- Young Gen -->
+      <rect x="4" y="10" width="210" height="106" rx="8" fill="color-mix(in srgb, var(--chart-3) 12%, transparent)" stroke="var(--chart-3)" />
+      <text x="16" y="29" font-size="11" class="svg-label">Young-Gen Xorbs (4–16 MiB)</text>
+      <text x="16" y="45" font-size="9.5" class="svg-sub">Local @ auto-snapshots &amp; drafts</text>
+      <rect x="16" y="56" width="54" height="22" rx="4" fill="var(--card)" stroke="var(--border)" />
+      <text x="43" y="71" text-anchor="middle" font-size="9" class="svg-mono">WIP #1</text>
+      <rect x="76" y="56" width="54" height="22" rx="4" fill="var(--card)" stroke="var(--border)" />
+      <text x="103" y="71" text-anchor="middle" font-size="9" class="svg-mono">WIP #2</text>
+      <rect x="136" y="56" width="66" height="22" rx="4" fill="color-mix(in srgb, var(--success) 18%, transparent)" stroke="var(--success)" />
+      <text x="169" y="71" text-anchor="middle" font-size="9" class="svg-mono">Pushed</text>
+      <text x="16" y="101" font-size="9.5" class="svg-sub">Dead WIP packs unlink whole (O(1))!</text>
+
+      <!-- Arrow Promote -->
+      <line x1="214" y1="67" x2="256" y2="67" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr4)" />
+      <text x="235" y="57" text-anchor="middle" font-size="9" class="svg-sub">Promote</text>
+
+      <!-- Old Gen -->
+      <rect x="260" y="10" width="212" height="106" rx="8" fill="color-mix(in srgb, var(--chart-1) 12%, transparent)" stroke="var(--chart-1)" />
+      <text x="272" y="29" font-size="11" class="svg-label">Old-Gen Xorbs (32–64 MiB)</text>
+      <text x="272" y="45" font-size="9.5" class="svg-sub">Durable pushed &amp; long-lived commits</text>
+      <rect x="272" y="56" width="188" height="22" rx="4" fill="var(--card)" stroke="var(--chart-1)" />
+      <rect x="272" y="56" width="142" height="22" rx="4" fill="color-mix(in srgb, var(--chart-1) 25%, transparent)" />
+      <text x="343" y="71" text-anchor="middle" font-size="9" class="svg-mono">Live chunks</text>
+      <text x="436" y="71" text-anchor="middle" font-size="8.5" class="svg-sub">Dead</text>
+      <text x="272" y="101" font-size="9.5" class="svg-sub">Compacted only when &gt;30% dead</text>
+
+      <!-- Arrow Tombstone -->
+      <line x1="472" y1="67" x2="506" y2="67" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr4)" />
+
+      <!-- Two-Phase Delete -->
+      <rect x="510" y="10" width="164" height="106" rx="8" fill="color-mix(in srgb, var(--destructive) 10%, transparent)" stroke="var(--destructive)" />
+      <text x="522" y="29" font-size="11" class="svg-label">2-Phase Tombstone</text>
+      <text x="522" y="48" font-size="9.5" class="svg-mono">1. TOMBSTONED(ep)</text>
+      <text x="522" y="63" font-size="9" class="svg-sub">Exists() says missing</text>
+      <text x="522" y="83" font-size="9.5" class="svg-mono">2. Epoch Drain</text>
+      <text x="522" y="96" font-size="9" class="svg-sub">Drain active leases</text>
+      <text x="522" y="108" font-size="9" class="svg-sub">&rarr; then unlink safely</text>
+
+      <!-- Bottom box: SATB Write Barrier -->
+      <rect x="4" y="134" width="670" height="92" rx="8" fill="var(--secondary)" stroke="var(--success)" />
+      <text x="16" y="155" font-size="11.5" class="svg-label">How the SATB Write Barrier Prevents the "Reused Mid-Compaction" Race</text>
+      <text x="16" y="174" font-size="10" class="svg-sub">1. Mark starts at monotonic epoch <tspan class="svg-mono">M_epoch</tspan> (traces tiny metadata graph only; new packs after M_epoch are immune).</text>
+      <text x="16" y="191" font-size="10" class="svg-sub">2. Any concurrent push, local op-head publish, or chunk reuse pin logs into <tspan class="svg-mono">barrier_live_set[M_epoch]</tspan>.</text>
+      <text x="16" y="208" font-size="10" class="svg-sub">3. Before tombstoning Xorb X, an atomic check verifies X has no newly barrier-touched chunks—if touched, compaction aborts safely!</text>
+    </svg>
+  </div>
+
+  <div class="grid-2">
+    <div class="mini-box">
+      <h4><span class="pill c4">Op Log</span> Shallow Frontier (Immutable IDs)</h4>
+      <p>Ops older than 50 ops <em>and</em> 14 days stop being walked by GC via an external frontier—never mutating historical op hashes or losing merge bases.</p>
+    </div>
+    <div class="mini-box">
+      <h4><span class="pill warn">Metadata Packs</span> Same Safe GC</h4>
+      <p>The write barrier tracks both Xorbs and Metadata Packs, and live Xorb headers keep their Zstd dictionaries alive automatically.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Tab switching
+  const buttons = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.panel');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      buttons.forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      panels.forEach(p => p.classList.toggle('active', p.id === 'panel-' + target));
+    });
+  });
+
+  // Interactive disk calculator (100 GiB incompressible binary repo)
+  const slider = document.getElementById('wt-slider');
+  const countEl = document.getElementById('wt-count');
+  const barsEl = document.getElementById('disk-bars');
+
+  function renderBars(n) {
+    countEl.textContent = n;
+    const rows = [
+      {
+        label: 'Git (full clone + plain worktrees)',
+        gb: 100 + n * 100,
+        note: '100 GiB .git + ' + n + ' × 100 GiB copies',
+        color: 'var(--destructive)'
+      },
+      {
+        label: 'Perforce (client workspaces)',
+        gb: n * 100,
+        note: n + ' × 100 GiB workspaces (no local history)',
+        color: 'var(--warning)'
+      },
+      {
+        label: 'Our Plan — Tier 1A (Packed CAS + Reflink Cache)',
+        gb: 200 + n * 0.5,
+        note: '100 GiB Xorbs + 100 GiB canonical + ~0 GiB/worktree',
+        color: 'var(--chart-1)'
+      },
+      {
+        label: 'Our Plan — Tier 1B / Promisor-Evicted + Reflinks',
+        gb: 105 + n * 0.5,
+        note: '~105 GiB base + ~0 GiB per extra worktree',
+        color: 'var(--success)'
+      }
+    ];
+    const maxGb = 1100;
+    barsEl.innerHTML = rows.map(r => {
+      const pct = Math.min(100, Math.max(4, (r.gb / maxGb) * 100));
+      return `
+        <div class="bar-row">
+          <div class="bar-meta">
+            <strong>${r.label}</strong>
+            <span>~${Math.round(r.gb)} GiB <small>(${r.note})</small></span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${pct}%; background:${r.color};"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  slider.addEventListener('input', e => renderBars(Number(e.target.value)));
+  renderBars(5);
+</script>
+</body>
+</html>

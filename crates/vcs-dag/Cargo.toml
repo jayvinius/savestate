@@ -1,0 +1,16 @@
+[package]
+name="vcs-dag"
+version="0.1.0"
+edition.workspace=true
+rust-version.workspace=true
+[dependencies]
+vcs-core.workspace=true
+vcs-store.workspace=true
+anyhow.workspace=true
+serde.workspace=true
+hex.workspace=true
+diffy="0.4"
+vcs-chunk.workspace=true
+
+[dev-dependencies]
+tempfile.workspace=true

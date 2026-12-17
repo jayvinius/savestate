@@ -1,0 +1,20 @@
+[package]
+name="vcs-worktree"
+version="0.1.0"
+edition.workspace=true
+rust-version.workspace=true
+[dependencies]
+vcs-core.workspace=true
+vcs-dag.workspace=true
+vcs-store.workspace=true
+anyhow.workspace=true
+tempfile.workspace=true
+walkdir="2"
+reflink-copy="0.1"
+notify="8"
+glob="0.3"
+fs2="0.4"
+serde_json="1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc="0.2"

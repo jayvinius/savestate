@@ -1,0 +1,70 @@
+{
+  "method": "macOS sample at 1 ms on the release CLI. Inclusive frame sample counts overlap. First and cached vcs prev, 256 MiB terrain.",
+  "samples": [
+    {
+      "restore": "first restore",
+      "main": 1000,
+      "materialize": 641,
+      "guard": 296,
+      "read": 505,
+      "pack_open": 329
+    },
+    {
+      "restore": "cached restore",
+      "main": 475,
+      "materialize": 96,
+      "guard": 290,
+      "read": 0,
+      "pack_open": 0
+    }
+  ],
+  "order": [
+    {
+      "cmd": "prev",
+      "sampled": true,
+      "wall_s": 1.6264,
+      "hash": "f0be2a9d667ea824a3001699de302a66ab2d8bf24ff2664883de6009149961bc",
+      "cache_bytes": 268435610
+    },
+    {
+      "cmd": "next",
+      "sampled": false,
+      "wall_s": 1.3729,
+      "hash": "593b5cddf9c42ca917568cd09ea0351d4b73be0aa5aa53e5dfd7afdc5fe3e2b4",
+      "cache_bytes": 536871220
+    },
+    {
+      "cmd": "prev",
+      "sampled": true,
+      "wall_s": 0.7503,
+      "hash": "f0be2a9d667ea824a3001699de302a66ab2d8bf24ff2664883de6009149961bc",
+      "cache_bytes": 536871220
+    },
+    {
+      "cmd": "next",
+      "sampled": false,
+      "wall_s": 0.7181,
+      "hash": "593b5cddf9c42ca917568cd09ea0351d4b73be0aa5aa53e5dfd7afdc5fe3e2b4",
+      "cache_bytes": 536871220
+    },
+    {
+      "cmd": "prev",
+      "sampled": false,
+      "wall_s": 0.6773,
+      "hash": "f0be2a9d667ea824a3001699de302a66ab2d8bf24ff2664883de6009149961bc",
+      "cache_bytes": 536871220
+    },
+    {
+      "cmd": "next",
+      "sampled": false,
+      "wall_s": 0.7022,
+      "hash": "593b5cddf9c42ca917568cd09ea0351d4b73be0aa5aa53e5dfd7afdc5fe3e2b4",
+      "cache_bytes": 536871220
+    }
+  ],
+  "integrity_checks": [
+    "Repaired the damaged cached original and verified its SHA-256 on checkout.",
+    "Refused to overwrite a one-byte working edit on warm checkout. SHA-256 unchanged after refusal.",
+    "Verified return to the edited version and fsck after removing the injected edit."
+  ]
+}

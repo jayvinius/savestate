@@ -1,0 +1,50 @@
+--- a/tools/compare_asset.py
++++ b/tools/compare_asset.py
+@@ -102,22 +102,31 @@
+             sizes.append(allocated())
+             if tool == "git-lfs":
+                 assert hashes[i] in run("cat-file", "-p", "HEAD:"+filename)
+-        restore = []
+-        for i in range(2):
+-            start = time.monotonic()
+-            if name == "git":
+-                run("checkout", ("HEAD~1", "HEAD")[i], "--", filename)
+-            elif tool == "lore":
+-                run("sync", ids[i])
+-            elif tool == "p4":
+-                run("sync", filename+"#"+str(i+1))
+-            else:
+-                run(("prev", "next")[i])
+-            restore.append(round(time.monotonic()-start, 4))
+-            assert sha(path) == hashes[i], (tool, i)
+-        print(json.dumps(dict(tool=tool, file_bytes=asset.stat().st_size, sha256=hashes,
+-                              record_s=record, restore_s=restore, allocated_bytes=sizes,
+-                              growth_bytes=sizes[2]-sizes[1])), flush=True)
++        def restore_pair():
++            stages = []
++            for i in range(2):
++                if name == "git":
++                    run("checkout", ("HEAD~1", "HEAD")[i], "--", filename)
++                elif tool == "lore":
++                    run("sync", ids[i])
++                elif tool == "p4":
++                    run("sync", filename+"#"+str(i+1))
++                else:
++                    run(("prev", "next")[i])
++                assert sha(path) == hashes[i], (tool, i)
++                stages.append(allocated())
++            return stages
++
++        restored = restore_pair()
++        cache = sum(f.stat().st_blocks * 512 for f in (work/".vcs/cache").glob("*") if f.is_file())
++        maintained = None
++        if name in ("git","vcs"):
++            run("gc")
++            maintained = allocated()
++            restore_pair()
++        print(json.dumps(dict(tool=tool, sha256=hashes, after_setup=sizes[0], after_record=sizes[2],
++                              after_original=restored[0], after_edit=restored[1], after_gc=maintained,
++                              raw_cache=cache if tool=="vcs" else None)),flush=True)
+     finally:
+         if server:
+             server.terminate()

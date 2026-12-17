@@ -1,0 +1,44 @@
+name: Stacksave checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-protoc@v3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup component add clippy rustfmt
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --release --locked
+      - run: cargo build --release --locked --bins --examples
+      - run: python tools/local_test.py
+      - run: python tools/checkout_load.py 1200
+      - run: python tools/e2e.py
+      - run: python tools/mcp_test.py
+      - run: python tools/agent_test.py
+      - run: python tools/cluster_test.py
+      - run: python tools/cluster_test.py
+        if: runner.os == 'Linux'
+        env:
+          STACK_WRITES: '12'
+          STACK_REPLACE: '1'
+          STACK_VOTERS: '5'
+          STACK_STORAGE: '1'
+      - run: python tools/stack_load.py
+      - run: python tools/stack_load.py
+        if: runner.os == 'Linux'
+        env:
+          STACK_FUNCTIONS: '128'
+          STACK_ASSETS: '5000'
+      - run: python tools/git_test.py
+      - run: python tools/watch_test.py 1000

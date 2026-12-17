@@ -1,0 +1,576 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stacksave · Studio evaluation</title><style>
+*{box-sizing:border-box}html{scroll-padding-top:24px}body{background:#f4f5ef;color:#172b35;font:16px/1.59 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0}
+main{max-width:1170px;margin:0 auto;padding:48px 32px;display:grid;grid-template-columns:202px minmax(0,1fr);gap:48px}
+nav{align-self:start;position:sticky;top:40px;font-size:14px}nav b{display:block;font-size:12px;letter-spacing:2px;color:#127063}nav ul{padding:0;list-style:none}nav li{padding:8px 0;border-bottom:1px solid #d5ded9}
+a{color:#00695c;text-underline-offset:3px}nav a{text-decoration:none}a:hover{text-decoration:underline}
+article{min-width:0}h1,h2,h3{line-height:1.12;letter-spacing:-.035em}h1{font-size:clamp(35px,5vw,60px);margin:0}h1+p{color:#54676a;font-size:14px}
+h2{font-size:30px;margin:46px 0 20px;border-top:2px solid #192e39;padding-top:16px}h3{font-size:22px;margin:34px 0 16px}p{margin:16px 0}
+.table,pre{overflow:auto;margin:24px 0;border-radius:7px}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid #dbe3de}th{background:#193640;color:white}td{background:#fff}tbody tr:nth-child(even) td{background:#e9f0ec}td:first-child{font-weight:600;min-width:132px}table:has(th:nth-child(5)) td{white-space:nowrap}
+pre{color:#e7f7f1;background:#15363e;padding:18px;font-size:13px;line-height:1.55}li{margin:8px 0}
+@media(max-width:820px){main{display:block;padding:20px}nav{position:static;margin-bottom:20px}nav ul{display:flex;flex-wrap:wrap;gap:12px}nav li{margin:0;padding:0}}
+@media print{body{font-size:10pt;background:white}main{display:block;padding:0}nav{display:none}h2,h3{break-after:avoid}table{font-size:8pt}tr,pre{break-inside:avoid}.table,pre{overflow:visible}pre{font-size:8pt;white-space:pre-wrap}th,td,pre{color:#122b35;background:white;padding:5px}a{color:inherit}}
+</style><main><nav><b>STACKSAVE / REPORT</b><div class="toc">
+<ul>
+<li><a href="#recommendation">Recommendation</a></li>
+<li><a href="#what-a-team-can-do">What a team can do</a></li>
+<li><a href="#architecture-and-failure-boundaries">Architecture and failure boundaries</a></li>
+<li><a href="#competitive-measurements">Competitive measurements</a></li>
+<li><a href="#what-the-alternatives-offer">What the alternatives offer</a></li>
+<li><a href="#what-passed-in-this-freeze">What passed in this freeze</a></li>
+<li><a href="#risks-and-decisions-for-the-next-session">Risks and decisions for the next session</a></li>
+<li><a href="#reproduction">Reproduction</a></li>
+</ul>
+</div>
+</nav><article><h1 id="stacksave-studio-evaluation">Stacksave · Studio evaluation</h1>
+<p><strong>16 December 2026 · Feature freeze · Apple M5 Pro, macOS 26.6 · Godot 4.4.1</strong></p>
+<h2 id="recommendation">Recommendation</h2>
+<p><strong>Use Stacksave for a backed-up Godot pilot. Keep the existing repository authoritative for production.</strong> Its strongest case is a programmer who wants to make small, dependent changes in Godot, work offline, review the combined result, approve individual layers and avoid sending unrelated edits. Its most serious operational risk is growth of the replicated history. Cluster garbage collection and checkpoint rotation are disabled. The next performance priorities are restoring large assets and bounding the local checkout cache.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>What the evidence supports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A programmer edits a script in a project with 5,000 materials</td>
+<td>The fresh Stacksave CLI took 31% less time than Git for 20 edits and retrieved the series in 6.49 ms. Git won fresh-process recording with the script alone.</td>
+</tr>
+<tr>
+<td>An artist makes a small change to a 256 MiB master</td>
+<td>Lore recorded and restored faster. Stacksave recorded a small delta but retained two full cached versions after checkout. See the <a href="#a-painted-terrain-master">binary comparison</a>.</td>
+</tr>
+<tr>
+<td>A team adds capacity</td>
+<td>Three voter endpoints served 2.87 times the stack reads of one endpoint in the same cluster. Asset storage expanded independently during use. The metadata leader still serializes writes.</td>
+</tr>
+<tr>
+<td>A disk or process disappears</td>
+<td>A healthy majority continued through elections. Two distinct durable pack acknowledgements remained mandatory. Replacement, retirement and simulated peer partitions passed on one machine.</td>
+</tr>
+<tr>
+<td>A studio considers migration</td>
+<td>Validate the working set, operators, backups, history requirements and real multi-host failures before switching. The Git bridge loses history information.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The numbers below come from fresh runs of the workspace. Product documentation describes alternatives where equivalent live experiments were unavailable. There is no overall competitive win established.</p>
+<h2 id="what-a-team-can-do">What a team can do</h2>
+<p><strong>Create a stack.</strong> Save changes in Godot, check the changed files under Unassigned, choose <strong>Record layer…</strong>, inspect the patch and name it. Make another layer offline. Replacing a selected file, changing the selection or advancing the stack invalidates the preview. A failed confirmation preserves the title. The shortcut records whole saved files. Include changed sidecars explicitly. For partial edits, use named changes and <strong>Capture</strong>.</p>
+<p><strong>Separate work.</strong> Move files between named changes, pick hunks of existing UTF-8 files up to 4 MiB, shelve unfinished work and submit the staged bytes. Whole-file staging follows changed Godot sidecars. Local shelves survive garbage collection and can be shared as immutable copies. After entering selective mode, ordinary bare submit is disabled. The <a href="plugins/godot/README.md">dock guide</a> explains the difference between recording, staging and capturing.</p>
+<p><strong>Review a stack.</strong> Open the inbox at the combined diff, inspect any layer against its immediate parent, then approve selected layers or all of them. A signed approval targets the reviewed version. Stale commands fail. A prior approval can survive an unrelated parent change when the intervening patch identity and policy remain valid. A same-file parent edit or policy change requires renewed review. Opening a new submission advances the previous-review comparison. Reopening that version preserves the comparison. That history belongs to the local checkout and reviewer. <a href="STACK_REVIEW.md">Review guide</a></p>
+<p><strong>Collaborate.</strong> The CLI supports anchored comments, revocation, locks, immutable build labels, history, release streams, local branches, reordering independent changes, undo and recovery. The web queue is read-only. CI can require an exact-revision pass. Studios supply the runner. The migration bridge imports first-parent Git snapshots and local LFS content. Export covers the base and active stack, without original author identity, merge topology or LFS pointers. <a href="WORKFLOWS.md">Workflow details</a></p>
+<p><strong>Work with game content.</strong> The dock includes image comparison, audio playback, material spheres and synchronized animation tracks on a reference object. Headless tests checked material and animation state. A person has yet to validate GPU appearance and audio quality. Literal Godot dependencies support focused checkouts. Dynamic or UID-only references can be missed. Scene merge handles independent changes in corresponding ordered sections. Complex edits may need manual resolution. Lock prompts are advisory in the editor. Saving does not automatically acquire a lock.</p>
+<h2 id="architecture-and-failure-boundaries">Architecture and failure boundaries</h2>
+<pre><code class="language-text">Godot dock / CLI
+  ├── working files, saved layers, shelves and offline pins
+  ├── local journal + witness → metadata pages and immutable packs
+  └── signed TLS requests
+        ├── self-hosted single hub
+        └── studio cluster
+              ├── voter A ←→ voter B ←→ voter C     majority commits metadata
+              └── leader uploads → storage 1, 2, 3  two durable copies per pack
+Client ←──── verified packs or ranges via read tickets ────────┘
+</code></pre>
+<p><strong>Local work.</strong> The <a href="crates/vcs-chunk/src/lib.rs">chunker</a> inlines content up to 512 bytes. Larger data uses content-defined boundaries with 16 KiB minimum, 64 KiB target and 1 MiB maximum. Immutable containers store independently readable frames. A rebuildable LMDB index maps chunks to packs. Small edits can include up to 64 KiB of new chunk data inside a witnessed journal entry. Submission or maintenance consolidates the data. This cuts synchronous writes during editing and increases journal replay work. Back up the whole repository. Upgrade every client sharing it before writing DLT2 records.</p>
+<p><strong>Offline boundary.</strong> Local edits, history and undo work on available content. Prepare a workspace or stack before disconnecting. Missing content must be fetched while connected. Locks, shared approvals and publication need the studio service. A studio shares a read domain. Offboarding prevents future access through that identity but cannot remove copies already downloaded.</p>
+<p><strong>Metadata.</strong> A single hub is the simplest deployment. An odd voter group starting at three uses Raft, a persisted SQLite log and automatic elections. Reads can use multiple voters after a quorum barrier. Review events can share one commit. Adding voters increases fault tolerance and read capacity while keeping one write authority. A permanently lost voter must be fenced. A survivor stages replacement data for an operator to move once to the new disk. <a href="STUDIO_CLUSTER.md">Cluster operations</a></p>
+<p><strong>Binary writes.</strong> A separately provisioned pool places each pack on preferred servers by hash. The default is two durable confirmations across at least three configured servers. Preferred pairs vary, so every server can carry traffic. Failure triggers another attempt. After a first confirmation, a 250 ms delay can trigger one extra upload. A single acknowledgement cannot publish the pack. Metadata quorum is still required. The leader remains on the upload path.</p>
+<p><strong>Binary reads.</strong> The client can process four direct requests concurrently and overlap downloads with local indexing. A 64 MiB scheduling budget counts expected payloads until consumption. A larger pack takes the window alone. Network buffers, reconstruction and duplicate requests can raise memory use above that budget. The hub issues short-lived, pack-specific tickets. Each read starts on one server. After 250 ms without incoming body data another replica can race it. The client cancels the slower request once the winning response verifies. A stream making progress keeps the spare idle. Failed direct reads can fall back through a voter unless direct-only mode is enabled. This optimization covers direct hydration of packs and ranges.</p>
+<p><strong>Repair and retirement.</strong> A leader scans the inventory. Each storage process serializes maintenance disk operations and yields to active foreground disk work for up to 500 ms per operation. This allows progress under load. It does not reserve bandwidth or interrupt existing I/O. A drain removes the target from eligible writes while preserving it as a fallback source. Once enough remaining copies verify, the leader retires the slot automatically. The original files remain intact. Retired credentials and media still need operator handling. <a href="BINARY_STORAGE.md">Storage operations</a></p>
+<h2 id="competitive-measurements">Competitive measurements</h2>
+<h3 id="returning-to-a-100-layer-review">Returning to a 100-layer review</h3>
+<p><strong>One changed patch can require 51 fresh approvals.</strong> The comparison view answers what changed. The approval list answers which layers still need a decision. In the policy case, use <strong>Next needing review</strong> to visit the outstanding layers. The current dock shows their status without explaining why the policy invalidated each vote.</p>
+<p>The <a href="benchmarks/rereview_test.py">return-review test</a> started with all 100 layers approved on three voters. The author amended layer 50 three times, with renewed review and approval between submissions. Each edit changed 51 revision IDs. The first 49 layers retained their original approvals. The carried column counts only approvals preserved on rewritten revisions. <a href="benchmarks/freeze-rereview-macos.jsonl">Results from three CLI runs and one editor run</a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Amendment at layer 50</th>
+<th style="text-align: right;">Carried</th>
+<th style="text-align: right;">Need approval</th>
+<th style="text-align: right;">Layers in previous-review diff</th>
+<th style="text-align: right;">Diff bytes</th>
+<th style="text-align: right;">Open review</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Added credits.txt</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">102</td>
+<td style="text-align: right;">79.15 ms</td>
+</tr>
+<tr>
+<td>Changed a script also edited at layer 75</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">586</td>
+<td style="text-align: right;">80.81 ms</td>
+</tr>
+<tr>
+<td>Added a TIFF lock rule to .stackpolicy</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">103</td>
+<td style="text-align: right;">79.63 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>The full combined patch was about 90 KB in each case. Diff bytes count only the returned previous-review text. The client still receives the entire review. Open time is the median across three CLI trials, including process startup, signed request, report generation and JSON parsing. It excludes human review and election time. A fourth run used Godot 4.4.1 headlessly to reopen the same review through the live inbox. It checked the combined view, the previous-review shortcut, every approval indicator and navigation through all pending layers with no boxes checked.</p>
+<p>In the shared-script case the leader was killed after submission. The surviving majority rejected the old command, preserved 49 eligible approvals and identified both affected layers. In all cases the hub refused stale approvals, the client refused an obsolete digest even after reopening, and landing failed until every required vote was present. Reopening the same version preserved the comparison. In the editor run, pull also refused to overwrite a temporary untracked project. After removing those test files, the reviewer pulled the result. Each completed run verified 100 history entries, all 101 expected file contents, matching journals and offline integrity checks on all three voters.</p>
+<h3 id="recording-and-reading-gdscript">Recording and reading GDScript</h3>
+<p>Each cell is the median total time in milliseconds across three runs. Lower is faster. Each run changed one constant 20 times in a 9,542-byte script. The runner checked the tracked inventory, final script and patch lines. Setup was excluded and tool order varied. <a href="benchmarks/freeze-scripts-macos.jsonl">30 observations</a> · <a href="tools/compare.py">Runner</a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Client</th>
+<th style="text-align: right;">Record, script only</th>
+<th style="text-align: right;">Read, script only</th>
+<th style="text-align: right;">Record, 5,000 materials</th>
+<th style="text-align: right;">Read, 5,000 materials</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stacksave CLI</td>
+<td style="text-align: right;">257.98</td>
+<td style="text-align: right;">6.21</td>
+<td style="text-align: right;">285.57</td>
+<td style="text-align: right;">6.49</td>
+</tr>
+<tr>
+<td>Stacksave persistent recorder</td>
+<td style="text-align: right;">171.41</td>
+<td style="text-align: right;">11.93</td>
+<td style="text-align: right;">206.98</td>
+<td style="text-align: right;">14.32</td>
+</tr>
+<tr>
+<td>Git 2.55.0</td>
+<td style="text-align: right;">238.92</td>
+<td style="text-align: right;">7.60</td>
+<td style="text-align: right;">412.06</td>
+<td style="text-align: right;">7.41</td>
+</tr>
+<tr>
+<td>Perforce 2026.1</td>
+<td style="text-align: right;">525.74</td>
+<td style="text-align: right;">31.21</td>
+<td style="text-align: right;">543.25</td>
+<td style="text-align: right;">38.79</td>
+</tr>
+<tr>
+<td>Lore 0.16.0+3224</td>
+<td style="text-align: right;">627.07</td>
+<td style="text-align: right;">208.59</td>
+<td style="text-align: right;">762.11</td>
+<td style="text-align: right;">232.90</td>
+</tr>
+</tbody>
+</table></div>
+<p>With 5,000 materials, all three fresh Stacksave runs (276.19–286.02 ms) finished ahead of all three Git runs (406.65–427.55 ms). The median saving was 126.49 ms over 20 edits, about 6.3 ms per edit. This measures command time only. A timed study with programmers would be needed to establish how much time the dock saves during review.</p>
+<p>Git used a path commit and reverse patch log. Lore staged and committed offline and read revision pairs. Perforce edited and submitted to a temporary local server and described multiple changes. Stacksave recorded a path and read the stack. Perforce paid publication cost on every change. Only Stacksave had a persistent-process variant. The Godot dock currently starts fresh commands. The sub-millisecond difference between the populated read results for Git and Stacksave is too small to drive a migration.</p>
+<h3 id="a-painted-terrain-master">A painted terrain master</h3>
+<p>Each tool recorded the same 268,435,610-byte raw RGBA TIFF, then a 512 × 512 painted rectangle. Each restored the original and the edited version. Both SHA-256 digests had to match the inputs. Times are medians in seconds over three fresh repositories per tool. <a href="benchmarks/freeze-terrain-macos.jsonl">15 observations</a> · <a href="tools/compare_asset.py">Runner</a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Client</th>
+<th style="text-align: right;">First record</th>
+<th style="text-align: right;">Record edit</th>
+<th style="text-align: right;">Restore original</th>
+<th style="text-align: right;">Restore edit</th>
+<th style="text-align: right;">Added MiB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stacksave</td>
+<td style="text-align: right;">1.718</td>
+<td style="text-align: right;">0.520</td>
+<td style="text-align: right;">1.320</td>
+<td style="text-align: right;">1.285</td>
+<td style="text-align: right;">16.30</td>
+</tr>
+<tr>
+<td>Lore</td>
+<td style="text-align: right;">0.238</td>
+<td style="text-align: right;">0.241</td>
+<td style="text-align: right;">0.071</td>
+<td style="text-align: right;">0.069</td>
+<td style="text-align: right;">13.73</td>
+</tr>
+<tr>
+<td>Git LFS 3.8.1</td>
+<td style="text-align: right;">0.758</td>
+<td style="text-align: right;">0.600</td>
+<td style="text-align: right;">0.375</td>
+<td style="text-align: right;">0.221</td>
+<td style="text-align: right;">256.02</td>
+</tr>
+<tr>
+<td>Git</td>
+<td style="text-align: right;">4.583</td>
+<td style="text-align: right;">4.564</td>
+<td style="text-align: right;">0.552</td>
+<td style="text-align: right;">0.551</td>
+<td style="text-align: right;">240.71</td>
+</tr>
+<tr>
+<td>Perforce binary</td>
+<td style="text-align: right;">5.011</td>
+<td style="text-align: right;">4.965</td>
+<td style="text-align: right;">1.270</td>
+<td style="text-align: right;">1.267</td>
+<td style="text-align: right;">240.82</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Lore won this workload.</strong> Stacksave kept growth far below the fresh Git, LFS and P4 repositories, yet switching back to the original took longer than with any other tool in this run. The result warrants profiling the checkout path before adding more artist features. The <a href="#why-terrain-checkout-deserves-attention">follow-up profile</a> examines where Stacksave spends time during restore.</p>
+<p>Restoring the original took 1.3192–1.3246 s in Stacksave and 0.0690–0.0781 s in Lore. At the medians, a single rollback cost an extra 1.25 s in Stacksave. These three local trials per tool give the observed spread. They cannot predict worst-case delays on a studio network.</p>
+<p>The last column in the painted terrain table measures the change in allocated filesystem blocks across the disposable test directory immediately after the second record, excluding the working TIFF. It includes local metadata, caches and the P4 server where applicable. It does not measure network bytes, post-maintenance size or independent physical blocks after filesystem sharing. Plain Git used fresh objects before <a href="https://git-scm.com/docs/git-gc">garbage collection and repacking</a>. LFS used a verified pointer and local cache. P4 used <a href="https://help.perforce.com/helix-core/server-apps/cmdref/current/Content/CmdRef/file.types.synopsis.base.html">binary storage</a> and a local submit. Stacksave used record and layer navigation. Lore used offline stage, commit and sync. Git checked out one path. Different durability and checkout semantics affect the times. File generation, painting, the P4 edit command and independent hash checks were outside the timers. Re-encoded or encrypted content can have very different reuse.</p>
+<p>An initial fixture check caught a no-op because the example already contained the proposed paint. The recorded trials use a different region and require distinct hashes. A preliminary run during studio generation was excluded from the three comparison trials.</p>
+<h3 id="what-remains-on-disk-after-restoring-both-revisions">What remains on disk after restoring both revisions</h3>
+<p><strong>Stacksave used the most local space after switching revisions in this test.</strong> The 16.30 MiB figure above covers recording the edit. Checking out both revisions populated a second store of reconstructed files. Each cached TIFF was about 256 MiB. The local <code>gc</code> command kept both.</p>
+<p>The table shows <strong>total allocated MiB</strong>, excluding the working TIFF. This separate run used one new repository per tool, the same two SHA-256 digests and the same filesystem accounting as above. The final column shows the result immediately after local <code>git gc</code> or <code>vcs gc</code>. Both revisions were restored and checked again after maintenance. Dashes mean no maintenance trial. <a href="benchmarks/freeze-footprint-macos.jsonl">Measurements</a> · <a href="benchmarks/freeze-footprint.patch">Test-only changes to the runner</a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th style="text-align: right;">Both recorded</th>
+<th style="text-align: right;">Original restored</th>
+<th style="text-align: right;">Edit restored</th>
+<th style="text-align: right;">After GC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stacksave</td>
+<td style="text-align: right;">268.74</td>
+<td style="text-align: right;">525.35</td>
+<td style="text-align: right;">781.36</td>
+<td style="text-align: right;">781.36</td>
+</tr>
+<tr>
+<td>Lore</td>
+<td style="text-align: right;">244.66</td>
+<td style="text-align: right;">244.66</td>
+<td style="text-align: right;">244.67</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>Git LFS</td>
+<td style="text-align: right;">512.15</td>
+<td style="text-align: right;">512.15</td>
+<td style="text-align: right;">512.15</td>
+<td style="text-align: right;">512.15</td>
+</tr>
+<tr>
+<td>Perforce binary</td>
+<td style="text-align: right;">481.62</td>
+<td style="text-align: right;">481.62</td>
+<td style="text-align: right;">481.62</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>Git</td>
+<td style="text-align: right;">480.87</td>
+<td style="text-align: right;">480.87</td>
+<td style="text-align: right;">480.87</td>
+<td style="text-align: right;">240.24</td>
+</tr>
+</tbody>
+</table></div>
+<p>Plain Git's allocated space roughly halved after repacking this pair. The LFS cache retained both complete objects. Stacksave's local pack collection and raw checkout cache have different lifetimes. The raw cache alone accounted for 512 MiB after the two checkouts. A filesystem may share underlying extents even when it charges blocks to more than one file. These totals cannot be used to infer physical device occupancy, remote storage or a universal compression ratio.</p>
+<h3 id="why-terrain-checkout-deserves-attention">Why terrain checkout deserves attention</h3>
+<p>A <a href="benchmarks/freeze-profile-macos.json">main-thread profile</a> of two Stacksave restores on the same project located two separate costs. The first <code>vcs prev</code> spent 329 of 1,000 samples in pack reader initialization, including digest verification. <a href="crates/vcs-store/src/lib.rs">Pack loading and chunk reading</a> each open the container. On a second visit with the target cached, 290 of 475 samples were in <a href="crates/vcs-worktree/src/lib.rs">working-file and rollback checks</a> and another 96 in materializing the cached copy. These are sampled call stacks from one machine, not percentages of elapsed time saved by a hypothetical change. The signed transfer test was running concurrently.</p>
+<p>The checks protect real data. In a disposable checkout, corrupting one byte of the cached original triggered successful reconstruction from packs. A separate one-byte working edit blocked checkout and survived the refusal. Undoing the injected edit allowed checkout and <code>fsck</code> to pass. Future optimization should preserve these behaviors. A useful first experiment is to reuse one verified pack reader within a read operation and measure it with the same recovery tests.</p>
+<h3 id="direct-checkout-and-failure">Direct checkout and failure</h3>
+<p>A fresh direct-only checkout included the terrain, PSD, script and audio. Each trial verified all four files. Eight observations per cell came from two sets of alternating four paired trials. Both clients used the same cluster within a set. The first set completed all timings before a benchmark timer shadowed the server-start helper. After fixing the harness the second set completed the entire failure scenario. <a href="benchmarks/direct-checkout-macos.jsonl">32 observations</a> · <a href="tools/cluster_test.py">Runner</a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Reachable copies</th>
+<th style="text-align: right;">Previous sequential client</th>
+<th style="text-align: right;">Parallel client</th>
+<th style="text-align: right;">Reduction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two</td>
+<td style="text-align: right;">2.116 s</td>
+<td style="text-align: right;">1.771 s</td>
+<td style="text-align: right;">16.3%</td>
+</tr>
+<tr>
+<td>One</td>
+<td style="text-align: right;">2.106 s</td>
+<td style="text-align: right;">1.774 s</td>
+<td style="text-align: right;">15.8%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The one-copy case checks availability of existing content. New publication with one copy failed as intended. Both rows use local storage and shared OS caches. The similar times say little about aggregate bandwidth on independent storage hosts.</p>
+<h2 id="what-the-alternatives-offer">What the alternatives offer</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Alternative</th>
+<th>Where it has an advantage</th>
+<th>Where Stacksave fits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Git and Git LFS</td>
+<td>Git's <a href="https://git-scm.com/docs/git-add">patch staging</a>, <a href="https://git-scm.com/docs/git-range-diff">range comparison</a>, <a href="https://git-scm.com/docs/git-worktree">worktrees</a> and <a href="https://git-scm.com/docs/git-clone">partial clone</a> support flexible local workflows. The <a href="https://github.com/godotengine/godot-git-plugin">Godot Git plugin</a> offers editor integration. <a href="https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-stacked-pull-requests">GitHub stacked pull requests</a> support layer-specific review. <a href="https://github.com/git-lfs/git-lfs/blob/main/docs/man/git-lfs.adoc">Git LFS</a> separates pointers from payloads and provides locking commands.</td>
+<td>A single self-hosted workflow combines named file groups, hunk capture, chunked media, a combined stack diff, selective approval and return-review history. Git is the safer choice when retaining the existing collaboration platform or exact repository history matters most.</td>
+</tr>
+<tr>
+<td>Perforce P4</td>
+<td><a href="https://help.perforce.com/helix-core/server-apps/cmdref/current/Content/CmdRef/p4_change.html">Changelists</a>, <a href="https://help.perforce.com/helix-core/server-apps/cmdref/current/Content/CmdRef/p4_shelve.html">shelves</a>, <a href="https://help.perforce.com/helix-core/server-apps/cmdref/current/Content/CmdRef/file.types.synopsis.modifiers.html">exclusive open</a> and <a href="https://help.perforce.com/helix-core/helix-swarm/swarm/current/content/swarm/code-reviews-create-and-update.html">P4 Code Review</a> address studio coordination. P4 documents <a href="https://help.perforce.com/helix-core/server-apps/p4sag/current/Content/P4SAG/deployment-architecture.html">commit and edge deployments</a>, <a href="https://help.perforce.com/helix-core/server-apps/cmdref/current/Content/CmdRef/p4_failover.html">standby failover</a> and <a href="https://help.perforce.com/helix-core/server-apps/cmdref/current/Content/CmdRef/p4_reconcile.html">offline reconciliation</a>.</td>
+<td>Stacksave lets developers record and reorganize dependent layers locally, then publish them together. Its default studio failover uses quorum elections. P4 is the stronger deployment reference for teams already organized around exclusive checkout, multiple sites and dedicated administrators.</td>
+</tr>
+<tr>
+<td>Epic Lore</td>
+<td>Lore is the closest architectural comparison. Its <a href="https://epicgames.github.io/lore/explanation/system-design/">design</a> includes content-addressed fragments, lazy retrieval, locks and parallel transfers. Its <a href="https://epicgames.github.io/lore/faq/">FAQ</a> describes configurable storage backends and hierarchical servers. Lore won the binary test here.</td>
+<td>Stacksave's best demonstrated case is the Godot programmer's review loop plus an integrated small-cluster deployment. Benchmark Lore with the studio's own content before choosing a media-heavy workflow.</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are workflow judgments. The benchmarks exercised installed CLI versions. They did not exercise GitHub's hosted reviewer, P4 Code Review, a shared Lore server or a competitor's production failover. No comparative human usability, total cost or availability score follows from these runs.</p>
+<h2 id="what-passed-in-this-freeze">What passed in this freeze</h2>
+<p>The <a href="benchmarks/freeze-validation.txt">test record</a> includes selected outputs. Commands ran on one Apple Silicon Mac with Rust 1.100.0, Python 3.9.6, Godot 4.4.1, Pillow 11.3.0 and NumPy 2.0.2. Some large suites ran concurrently, so these timings describe individual runs under mixed load. Cross-tool comparison trials ran sequentially after the large suites finished.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Verified result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build and formats</td>
+<td>Formatting and Clippy with warnings denied passed. Debug and release each passed 57 tests, including subprocess helpers. The release gate requested 10,000 randomized cases. Independent Python generation matched the checked-in chunk table and eight fixture files.</td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>Process interruption tests covered journal and witness writes, consolidation, checkpoints, checkout transitions, low-space preflight, GC and index rebuild. Backup and restored-hub checks passed. Expected refusals include stale approvals, unauthorized actions and publication from a minority.</td>
+</tr>
+<tr>
+<td>Daily use</td>
+<td>Branch, restore, shelves, staged hunks, sidecars, scene dependencies, undo, Git/LFS round trip, sparse hydration and CI checks passed. A 1,200-file restore took 0.392 s and removal 0.720 s. Warm status over 100,000 files measured 42.0 ms median and 47.4 ms maximum. The watcher detected an edit and deletion.</td>
+</tr>
+<tr>
+<td>Godot</td>
+<td>Fresh fixture import and gameplay smoke passed. Headless editor runs checked drag handling, hunks, previews, selected layer recording, stale edits, initial scan failure and retry, live inbox, layer approval and the previous-review view.</td>
+</tr>
+<tr>
+<td>Stacks</td>
+<td>A 100-layer test with 5,000 materials created layers in 2.34 s and read 100 patches in 123 ms. Submission produced one new pack. Approval, landing and pull completed within 3.79 s total excluding seed and clone. The second checkout received the expected script and no private material edit.</td>
+</tr>
+<tr>
+<td>Game media</td>
+<td>Four 8192² terrain masters plus game assets went through a fresh generated project. The integration upload sent 1,061,368,595 pack bytes. Full clone hashes matched. Eviction reclaimed 139 packs. Ten extra workspaces passed isolation checks. A separate signed loopback transfer verified 1 GiB each way in 10.45 s.</td>
+</tr>
+<tr>
+<td>Read scaling</td>
+<td>Twelve clients performed ten verified stack reads apiece per trial. Sending all traffic to one endpoint of the three-voter cluster returned 176.7 and 176.9 reads/s. Distributing it over three returned 506.6 and 509.6 reads/s. This measures request distribution within one cluster.</td>
+</tr>
+<tr>
+<td>Five voters</td>
+<td>All five members contained 288 comments exactly once. The steady 144 writes reached 62.0/s with 238 ms p95. Killing the leader during another 144 raised p95 to 1.99 s. No lost acknowledged comment was detected.</td>
+</tr>
+<tr>
+<td>Three voters and terrain</td>
+<td>With a voter offline the pool stored 35 packs. Approval across leader loss took 2.30 s. A staged replacement caught up in 3.37 s after startup. Checks covered failed staging, restart, minority refusal, inventory loss and equality after recovery.</td>
+</tr>
+<tr>
+<td>Storage lifecycle</td>
+<td>One copy failed publication. Repair survived an election, a fourth server joined and received 19 existing packs, and a fresh binary was recovered through it alone. A missing reference blocked retirement. After leader loss the drain finished with two matching copies for all 36 packs and intact files on the retired server.</td>
+</tr>
+<tr>
+<td>Slow servers</td>
+<td>Separate TLS tests exercised four simultaneous downloads, partial-body stalls, cancellation, steady streams, corruption, delayed writes and foreground scheduling. These simulations do not measure sustained physical disk saturation.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="a-live-leader-behind-a-network-partition">A live leader behind a network partition</h3>
+<p>All voters stayed running during each split. The <a href="benchmarks/partition_test.py">test harness</a> routed peer connections through temporary local proxies while clients connected directly to each voter. The proxies either closed cross-group connections and refused retries, or discarded traffic while keeping connections open. Healing cleared stale sockets. Each minority included the initial leader.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Voters</th>
+<th>Fault</th>
+<th style="text-align: right;">Isolated voters</th>
+<th style="text-align: right;">Majority convergence after split</th>
+<th style="text-align: right;">All voters converged after healing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>Closed connections</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1.580 s</td>
+<td style="text-align: right;">0.378 s</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Stalled traffic</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1.932 s</td>
+<td style="text-align: right;">0.191 s</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Closed connections</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2.516 s</td>
+<td style="text-align: right;">0.406 s</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Stalled traffic</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2.219 s</td>
+<td style="text-align: right;">0.315 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>In each case the majority took new locks, submitted a two-layer stack, accepted another user's approval, landed the stack and labeled the result. Across the four cases, minority endpoints refused 10 write attempts and six signed reads. Their applied indexes stayed at the pre-split boundary. The attempted minority lock never appeared in the recovered state.</p>
+<p>Each voter served a fresh clone after healing and another after restarting the whole group. All 32 clones matched the expected GDScript and 3 MiB binary byte for byte. The label survived. Every voter passed the offline doctor check and journals matched within each group. <a href="benchmarks/freeze-partition-macos.jsonl">Four observations</a></p>
+<p>Times measure observed agreement on leader and applied index, polled at roughly 80 ms intervals. They exclude the subsequent stack workflow and client-level verification. Each row is one run with voter-local storage on the same Mac. These four runs cover symmetric isolation. The next experiment separates direction of connection initiation from storage reachability.</p>
+<h3 id="directional-peer-failure-with-a-storage-outage">Directional peer failure with a storage outage</h3>
+<p><strong>The metadata majority could keep taking locks, but it could not publish a new binary with only one reachable storage server.</strong> After a second storage route became available, the same saved two-layer stack went through review, approval and landing. The first attempt left the review inbox empty. A rejected upload can leave unreferenced bytes.</p>
+<p>The <a href="benchmarks/partition_test.py">pooled test</a> kept three storage servers running and blocked voter access to two of them. At the same time, it blocked new and existing peer connections initiated across the split in one direction. Requests initiated in the other direction still passed through the proxies. The minority included the initial leader. The test checked the failure reason, took a lock during the storage outage and restored access to just one more store before retrying. The two reachable stores then had matching SHA-256 pack digests. The third had no pack. Only after the stack landed did the test restore all routes.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Voters</th>
+<th>Blocked peer connections</th>
+<th style="text-align: right;">Majority convergence</th>
+<th style="text-align: right;">Convergence after healing</th>
+<th style="text-align: right;">Verified fresh clones</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>From minority</td>
+<td style="text-align: right;">1.580 s</td>
+<td style="text-align: right;">0.293 s</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>3</td>
+<td>To minority</td>
+<td style="text-align: right;">4.048 s</td>
+<td style="text-align: right;">0.189 s</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>5</td>
+<td>From minority</td>
+<td style="text-align: right;">1.710 s</td>
+<td style="text-align: right;">0.602 s</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr>
+<td>5</td>
+<td>To minority</td>
+<td style="text-align: right;">3.846 s</td>
+<td style="text-align: right;">0.672 s</td>
+<td style="text-align: right;">10</td>
+</tr>
+</tbody>
+</table></div>
+<p>Across these four runs, minority endpoints refused ten writes and six signed reads. Every voter served the exact 3 MiB binary, script and label after healing and again after a complete voter restart. Each group passed journal equality and offline integrity checks. The <a href="benchmarks/freeze-partition-pooled-macos.jsonl">pooled observations</a> include timing and journal digests. The <a href="benchmarks/freeze-partition-repeat-macos.jsonl">repeat of the original symmetric tests</a> also passed all four cases with the revised harness.</p>
+<p>These are single observations per condition. The proxy controls which side can initiate an HTTPS connection. It does not simulate loss of individual packets in one direction on an established TCP stream. Storage processes stayed up, periodic repair was disabled and the checkout clients used direct storage reads. These timings exclude end-to-end upload and client retries.</p>
+<h3 id="sustained-transfer-through-one-hub">Sustained transfer through one hub</h3>
+<p>The frozen release uploaded <strong>100 GiB</strong> and downloaded <strong>100 GiB</strong> in <strong>955.05 seconds</strong> over signed HTTP/2 on loopback. All <a href="benchmarks/freeze-transfer-macos.csv">100 checkpoints</a> were consecutive. Each direction accounted for 107,383,689,600 pack bytes including container framing. The <a href="crates/vcs-client/examples/transfer.rs">transfer driver</a> created 1,600 packs from 102,400 generated 1 MiB blocks. Each round matched the returned pack identities to the expected set, read and verified the chunks and required that no expected pack remained outstanding.</p>
+<p>The aggregate payload rate was 214.4 MiB/s across the alternating uploads and downloads. That rate includes generation, negotiation, local disk work and verification. It cannot predict network-only speed, concurrent client throughput or replication performance. The storage comparison and restore profiling overlapped the early rounds. The temporary hub was removed after the test.</p>
+<h3 id="studio-scale-simulation">Studio-scale simulation</h3>
+<p>The <a href="crates/vcs-sim/examples/studio.rs">generator</a> checked <strong>252,859 paths, 330,765,560,955 logical bytes, 571,375 live chunks, 50,000 landed changes, 100 pending layers, 15,100 reviews and five release streams</strong>. It reopened the store, walked history, checked tree identity and reachability, and scrubbed all packs. Generation and verification took 253.34 s. Disk use before live requests was 22,983,736 KiB, about 21.92 GiB.</p>
+<p>Four source masters generated 90 variants and the workload deliberately repeated content. The resulting storage ratio should not be used for capacity planning. One bulk import created the history. Five release heads share ancestry. The playable fixture is separate from the many synthetic zones. See <a href="STUDIO.md">workload construction</a>.</p>
+<p>The <a href="tools/studio_load.py">load driver</a> used 20 workspaces and 12 identities. Server startup took 10.23 s. Lock queries took 200 ms median and 300 ms p95. Historical script fetches took 314 ms median and 372 ms p95. A historical TIFF matched SHA-256 in 2.58 s. Listing 50,000 history rows took 0.21 s. The queue returned 100 reviews in 0.22 s. A stack preview took 0.18 s. An anchored comment was acknowledged in 0.04 s and a second user verified its location. These clients retrieved selected content. None cloned 330 GB.</p>
+<h2 id="risks-and-decisions-for-the-next-session">Risks and decisions for the next session</h2>
+<p><strong>Risks before production adoption</strong></p>
+<ol>
+<li>Replicated history grows without cluster GC or checkpoint rotation. Old review metadata, upload parts, index size and disk headroom need explicit limits. A full disk during an election remains a serious untested scenario.</li>
+<li>Everything ran on one host. Simulated peer partitions and process failures leave independent-disk durability, packet-level asymmetric loss, recovery under power loss, cross-site latency and service availability targets unproven. Keep an independent restore point even with a spare replica.</li>
+<li>Voters share trust material and the studio shares a read domain. Credentials, backups and staged replacements require private handling. Review access controls and restore procedures before admitting contractors. No independent security audit was performed.</li>
+<li>This workspace has no Git HEAD. The <a href="benchmarks/freeze-source.sha256">source manifest</a> identifies tested files. It cannot replace an independently backed-up release. Mixed-version upgrades, Windows, Linux, physical hardware failure, interactive GPU playback and a long-running production soak remain unverified here.</li>
+<li>A large checkout can expand full trees in memory. The file replacement sequence supports recovery but does not atomically swap a whole working tree. Symlinks and special files are unsupported. Cross-platform filename and permission behavior needs real projects.</li>
+</ol>
+<p><strong>Decisions left open for you.</strong> No feature work was started to resolve these.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Why it matters</th>
+<th>Recommendation for a pilot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How should the dock explain approvals invalidated by policy?</td>
+<td>One changed layer left 51 pending decisions.</td>
+<td>Show the reason and affected range beside the previous-review diff. Keep explicit approval.</td>
+</tr>
+<tr>
+<td>How much local space may Stacksave reserve for reconstructed assets?</td>
+<td>Two visited versions of a single 256 MiB file left a 512 MiB cache.</td>
+<td>Establish a per-workspace limit and explicit offline pin behavior before automatic eviction.</td>
+</tr>
+<tr>
+<td>What should happen to old review versions, abandoned uploads and expired shelves, and how long must they remain restorable?</td>
+<td>Safe cluster compaction and recovery depend on a retention contract.</td>
+<td>Keep landed history, active reviews, pins and explicit archives. Establish expiry and a tested backup window before automatic deletion.</td>
+</tr>
+<tr>
+<td>Is the first installation one trusted team, or do contractors require restricted content?</td>
+<td>Current read access spans the studio. Hiding paths with sparse checkout is not authorization.</td>
+<td>Use one trusted group for the pilot. Require isolation before granting external access.</td>
+</tr>
+<tr>
+<td>Which actual machines, storage devices and failure targets define the deployment?</td>
+<td>A loopback result cannot predict the studio's recovery time or prove independent copies.</td>
+<td>Test three independent failure domains and a separate restore destination. Measure time to resume writes and time to restore redundancy separately.</td>
+</tr>
+<tr>
+<td>Which real project and artist workflows should decide adoption?</td>
+<td>Lore's restoration lead and the programmer results point in different directions.</td>
+<td>Compare the same team's Godot stack review, re-review, large texture rollback and disconnected session. Track mistakes and completion time as well as throughput.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The already chosen defaults remain in place. Godot opens combined review, recording targets selected changed files, unchanged approvals survive eligible unrelated edits, reads race a spare after a stall, repairs yield to foreground work, and verified retirement leaves old media intact.</p>
+<h2 id="reproduction">Reproduction</h2>
+<p>Use a disposable folder for each generated hub and game. Build the release binaries and examples. Point GODOT at the editor and PYTHON at a Python environment with the <a href="tools/fixture-requirements.txt">fixture dependencies</a>. For this Mac the protobuf compiler was supplied through PROTOC. The comparison tools also need local Git, Git LFS, Lore, p4 and p4d. The direct comparison requires a saved previous client executable. Commands below assume the repository root.</p>
+<pre><code class="language-sh">cargo test --workspace --locked
+STACK_STORAGE=1 STACK_VOTERS=5 STACK_REPLACE=1 STACK_WRITES=12 sh tools/check.sh
+STACK_MEASURE=1 python3 tools/cluster_test.py
+python3 benchmarks/partition_test.py
+python3 benchmarks/partition_test.py --pooled
+STACK_FAIL_FIRST_SCAN=1 python3 tools/godot_dock_test.py
+python3 benchmarks/rereview_test.py  # Set GODOT to include live editor navigation.
+STACK_FUNCTIONS=128 STACK_ASSETS=5000 python3 tools/stack_load.py
+python3 tools/transfer.py 1
+python3 tools/transfer.py 100
+sh tools/large_check.sh generated/ReportGame
+sh tools/studio_check.sh generated/ReportStudio generated/ReportGame
+terrain=&quot;$PWD/generated/ReportGame/masters/terrain-0000.tiff&quot;
+STACK_STORAGE=1 STACK_REPLACE=1 STACK_TERRAIN=&quot;$terrain&quot; \
+  STACK_READ_BASELINE=/path/to/previous/vcs python3 tools/cluster_test.py
+STACK_FUNCTIONS=128 STACK_ASSETS=0 python3 tools/compare.py 20
+STACK_FUNCTIONS=128 STACK_ASSETS=5000 python3 tools/compare.py 20
+&quot;$PYTHON&quot; tools/compare_asset.py &quot;$terrain&quot;
+</code></pre>
+<p>For the script tests the three orders were Git, Stacksave, persistent Stacksave, Lore, P4 then Lore, P4, persistent Stacksave, Stacksave, Git then persistent Stacksave, Git, P4, Stacksave, Lore. The binary rows preserve their actual order. Use the names in the JSON files as trailing command arguments. The independent format scripts write fixtures, so run them in a scratch directory and compare the output. The <a href="VALIDATION.md">validation notes</a> include earlier experiments. The 100 GiB run requires a fresh temporary hub and more than 145 GiB of free disk space. The runner removes its temporary hub on exit.</p></article></main></html>

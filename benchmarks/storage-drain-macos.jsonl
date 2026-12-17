@@ -1,0 +1,2 @@
+{"voters": 3, "terrain_bytes": 268435610, "active_before": 4, "retired_slot": 4, "active_after": 3, "packs_verified_after_shutdown": 36, "minimum_matching_copies": 2, "missing_reference_blocked": true, "leader_stopped_during_drain": true, "post_retirement_preview_bytes": 1048576}
+{"voters": 5, "terrain_bytes": 0, "active_before": 4, "retired_slot": 4, "active_after": 3, "packs_verified_after_shutdown": 3, "minimum_matching_copies": 2, "missing_reference_blocked": true, "leader_stopped_during_drain": true, "post_retirement_preview_bytes": 1048576}

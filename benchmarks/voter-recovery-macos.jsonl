@@ -1,0 +1,2 @@
+{"terrain_bytes": 268435610, "transfer": "same-disk move", "staging_retry_through_catchup_s": 2.56, "doctor_before_join": false, "leader_after_donor_failure": 4, "all_clones_verified": true, "identical_journals_after_restart": true}
+{"terrain_bytes": 268435610, "transfer": "same-disk move", "staging_retry_through_catchup_s": 2.94, "doctor_before_join": true, "leader_after_donor_failure": 1, "all_clones_verified": true, "identical_journals_after_restart": true}

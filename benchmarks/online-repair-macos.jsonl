@@ -1,0 +1,2 @@
+{"voters": 3, "storage_initial": 3, "storage_expanded": 4, "storage_reachable_at_repair": 2, "required_copies": 2, "storage_interval": 2, "storage_running": 0, "storage_failed": 0, "storage_checked": 35, "storage_repaired": 14, "storage_degraded": 0, "storage_unavailable": 0}
+{"voters": 5, "storage_initial": 3, "storage_expanded": 4, "storage_reachable_at_repair": 2, "required_copies": 2, "storage_interval": 2, "storage_running": 0, "storage_failed": 0, "storage_checked": 2, "storage_repaired": 2, "storage_degraded": 0, "storage_unavailable": 0}
